@@ -31,6 +31,7 @@ TEMPLATES = [
 ]
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
 LANGUAGE_CODE = "it"
 TIME_ZONE = "Europe/Rome"
 SECURE_SSL_REDIRECT = bool(RENDER_HOST)
