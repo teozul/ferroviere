@@ -24,3 +24,8 @@ jobs:
         run: python manage.py check
       - name: Run tests
         run: python manage.py test
+      - name: Collect production static assets
+        env:
+          RENDER_EXTERNAL_HOSTNAME: ferroviere.onrender.com
+          SECRET_KEY: ci-only-build-key
+        run: python manage.py collectstatic --noinput
