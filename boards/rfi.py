@@ -1,0 +1,140 @@
+import re
+import unicodedata
+from dataclasses import dataclass
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+from bs4 import BeautifulSoup
+from django.core.cache import cache
+
+BASE_URL = "https://iechub.rfi.it/ArriviPartenze/"
+
+
+class RfiUnavailable(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Station:
+    id: str
+    name: str
+    search_name: str
+
+
+def fetch_html(url):
+    try:
+        with urlopen(url, timeout=5) as response:
+            return BeautifulSoup(response.read(), "html.parser")
+    except (OSError, ValueError) as error:
+        raise RfiUnavailable("RFI is temporarily unavailable. Please try again.") from error
+
+
+def normalize(value):
+    decomposed = unicodedata.normalize("NFD", value)
+    unaccented = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return re.sub(r"[^A-Z0-9]+", " ", unaccented.upper()).strip()
+
+
+def node_text(node):
+    return " ".join(node.get_text().split()) if node is not None else ""
+
+
+def get_stations():
+    stations = cache.get("rfi-stations")
+    if stations is not None:
+        return stations
+
+    document = fetch_html(BASE_URL)
+    stations = []
+    for option in document.select("#ElencoLocalita option[value]"):
+        station_id = option["value"].strip()
+        name = node_text(option)
+        if re.fullmatch(r"[0-9]{1,12}", station_id) and name:
+            stations.append(Station(station_id, name, normalize(name)))
+    if not stations:
+        raise RfiUnavailable("The RFI station list could not be read.")
+    cache.set("rfi-stations", stations, timeout=3600)
+    return stations
+
+
+def search_stations(query):
+    term = normalize(query)
+    matches = []
+    for station in get_stations():
+        if term in (station.id, station.search_name):
+            score = 0
+        elif station.search_name.startswith(term):
+            score = 1
+        elif all(token in station.search_name for token in term.split()):
+            score = 2
+        else:
+            continue
+        matches.append((score, station))
+    matches.sort(key=lambda match: (match[0], match[1].search_name, match[1].id))
+    return [station for _, station in matches[:8]]
+
+
+def get_board(station_id, mode):
+    params = urlencode({"placeId": station_id, "arrivals": str(mode == "arrivals")})
+    document = fetch_html(f"{BASE_URL}ArrivalsDepartures/Monitor?{params}")
+    table = document.select_one("#monitor")
+    caption = table.select_one("caption") if table else None
+    station = re.search(
+        r"stazione di\s+(.+)$", caption.get("aria-label", "") if caption else "", re.I
+    )
+    if not station:
+        raise RfiUnavailable("The RFI board could not be read.")
+
+    updated = re.search(
+        r"aggiornato il\s+(\d{2}/\d{2}/\d{4})\s+alle ore\s+(\d{2}:\d{2}:\d{2})",
+        document.get_text(" "),
+        re.I,
+    )
+    return {
+        "station_name": " ".join(station[1].split()),
+        "updated": " ".join(updated.groups()) if updated else "",
+        "messages": [
+            message
+            for node in document.select(".marqueeinfosupp > div")
+            if (message := node_text(node))
+        ],
+        "rows": [parse_row(row) for row in table.select("tr[name=treno]")],
+    }
+
+
+def parse_row(row):
+    operator = row.select_one("[id=RVettore] img")
+    category = row.select_one("[id=RCategoria] img")
+    delay = row.select_one("[id=RRitardo]")
+    details = row.select_one("[id=RDettagli]")
+
+    delay_text = node_text(delay)
+    delay_label = delay.get("aria-label", "").strip() if delay else ""
+    if delay_text:
+        delay_label = f"+{delay_text} min"
+    elif delay_label.casefold() == "nessuno":
+        delay_label = "On time"
+
+    notes = node_text(details)
+    if not notes or notes.casefold() == "nessuna":
+        notes = details.get("aria-label", "").strip() if details else ""
+
+    return {
+        "operator": (operator.get("alt", "").strip() if operator else "")
+        or node_text(row.select_one("[id=RVettore]")),
+        "category": re.sub(
+            r"^Categoria\s+",
+            "",
+            (category.get("alt", "").strip() if category else "")
+            or node_text(row.select_one("[id=RCategoria]")),
+            flags=re.I,
+        ),
+        "number": node_text(row.select_one("[id=RTreno]")),
+        "location": node_text(row.select_one("[id=RStazione] div"))
+        or node_text(row.select_one("[id=RStazione]")),
+        "time": node_text(row.select_one("[id=ROrario]")),
+        "platform": node_text(row.select_one("[id=RBinario] div"))
+        or node_text(row.select_one("[id=RBinario]")),
+        "delay": delay_label or "Delay unavailable",
+        "notes": notes if notes.casefold() != "nessuna" else "",
+    }

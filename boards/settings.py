@@ -1,0 +1,34 @@
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+DEBUG = not RENDER_HOST and os.environ.get("DEBUG") == "1"
+SECRET_KEY = (
+    os.environ["SECRET_KEY"]
+    if RENDER_HOST
+    else os.environ.get("SECRET_KEY", "local-development-key-not-for-production")
+)
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+
+INSTALLED_APPS = ["django.contrib.staticfiles", "boards"]
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+ROOT_URLCONF = "boards.urls"
+WSGI_APPLICATION = "boards.wsgi.application"
+TEMPLATES = [
+    {"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True},
+]
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+TIME_ZONE = "Europe/Rome"
+SECURE_SSL_REDIRECT = bool(RENDER_HOST)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_HSTS_SECONDS = 31536000 if RENDER_HOST else 0
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]

@@ -1,0 +1,57 @@
+<div class="panels" hx-boost="true" hx-push-url="false">
+  <section class="panel" aria-labelledby="stations-heading">
+    <h2 id="stations-heading">Stations</h2>
+    {% if search_error %}
+      <p class="error">{{ search_error }}</p>
+    {% elif stations %}
+      <ul class="stations">
+        {% for station in stations %}
+          <li>
+            <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station.id }}&amp;mode={{ mode }}"
+               {% if station.id == station_id %}aria-current="true"{% endif %}>
+              <span>{{ station.name }}</span><small>{{ station.id }}</small>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% elif query %}
+      <p>No station matched “{{ query }}”.</p>
+    {% else %}
+      <p>Enter a station name to begin.</p>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="board-heading">
+    <h2 id="board-heading">{% if board %}{{ board.station_name }}{% else %}Live board{% endif %}</h2>
+    {% if station_id %}
+      <nav class="tabs" aria-label="Board type">
+        <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode=departures"
+           {% if mode == "departures" %}aria-current="true"{% endif %}>Departures</a>
+        <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode=arrivals"
+           {% if mode == "arrivals" %}aria-current="true"{% endif %}>Arrivals</a>
+      </nav>
+      {% if board_error %}
+        <p class="error">{{ board_error }}</p>
+      {% else %}
+        {% if board.updated %}<p class="muted">Last updated {{ board.updated }}</p>{% endif %}
+        {% for message in board.messages %}<p class="notice">{{ message }}</p>{% endfor %}
+        <ul class="trains">
+          {% for row in board.rows %}
+            <li class="train">
+              <strong class="time">{{ row.time }}</strong>
+              <div>
+                <strong>{{ row.operator }} {{ row.category }} {{ row.number }}</strong>
+                <div>{% if mode == "arrivals" %}From{% else %}To{% endif %} {{ row.location }}</div>
+                {% if row.notes %}<small>{{ row.notes }}</small>{% endif %}
+              </div>
+              <div>Platform {{ row.platform|default:"TBD" }}<br><small>{{ row.delay }}</small></div>
+            </li>
+          {% empty %}
+            <li>No trains are currently listed.</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% else %}
+      <p>Select a station to view its live board.</p>
+    {% endif %}
+  </section>
+</div>
