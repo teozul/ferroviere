@@ -27,3 +27,9 @@ Connect this repository as a new Blueprint from the Render dashboard and apply [
 The build runs the Django tests and collects static assets. Render checks `/health/` independently of RFI availability. After deploying, search for a station and open both board types to confirm the service can reach RFI.
 
 [Render's Django deployment guide](https://render.com/docs/deploy-django)
+
+## Install on iPhone
+
+Open the deployed site in Safari. From the Share menu, choose **Add to Home Screen**, turn on **Open as Web App**, and tap **Add**. Launch Ferroviere from its Home Screen icon. Live station boards and train lookup require an internet connection.
+
+[Apple's Safari installation guide](https://support.apple.com/en-lamr/guide/iphone/iphea86e5236/ios)

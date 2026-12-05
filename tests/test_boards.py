@@ -1,8 +1,10 @@
+import json
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
 from bs4 import BeautifulSoup
+from django.contrib.staticfiles import finders
 from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 
@@ -20,6 +22,21 @@ def rfi_document(url):
 
 
 class BoardTests(SimpleTestCase):
+    def test_home_screen_app_can_open_ferroviere(self):
+        response = self.client.get("/passenger/")
+        page = BeautifulSoup(response.content, "html.parser")
+        manifest_link = page.select_one('link[rel="manifest"]')
+        touch_icon = page.select_one('link[rel="apple-touch-icon"]')
+        self.assertIsNotNone(manifest_link)
+        self.assertIsNotNone(touch_icon)
+        manifest_path = finders.find(manifest_link["href"].removeprefix("/static/"))
+        manifest = json.loads(Path(manifest_path).read_text())
+        self.assertEqual(manifest["display"], "standalone")
+        self.assertContains(self.client.get(manifest["start_url"]), "Cerca una stazione")
+        self.assertIsNotNone(finders.find(touch_icon["href"].removeprefix("/static/")))
+        for icon in manifest["icons"]:
+            self.assertIsNotNone(finders.find(icon["src"].removeprefix("/static/")))
+
     def test_navigation_and_search_forms_are_in_italian(self):
         board = self.client.get("/")
         self.assertContains(board, '<html lang="it">')
