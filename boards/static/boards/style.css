@@ -29,6 +29,9 @@ a:hover, a[aria-current] { border-color: #7dd3fc; background: #153249; }
 .tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .train { display: grid; grid-template-columns: auto 1fr auto; gap: .75rem; padding: .75rem 0; border-top: 1px solid #34465b; }
 .time { font-variant-numeric: tabular-nums; }
+.train-details summary { color: #bae6fd; cursor: pointer; text-decoration: underline; }
+.train-details p { margin: .4rem 0 0; }
+.train-details ol { margin: .25rem 0 .5rem; padding-left: 1.5rem; }
 small, .muted { color: #b4c3d6; }
 .notice, .error { padding: .65rem .75rem; border-radius: .5rem; background: #312412; color: #ffdfa3; }
 

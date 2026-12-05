@@ -39,7 +39,24 @@
             <li class="train">
               <strong class="time">{{ row.time }}</strong>
               <div>
-                <strong>{{ row.operator }} {{ row.category }} {{ row.number }}</strong>
+                {% if row.number %}
+                  <details class="train-details">
+                    <summary><strong>{{ row.operator }} {{ row.category }} {{ row.number }}</strong></summary>
+                    {% if row.stops %}
+                      <p>Upcoming stops</p>
+                      <ol>
+                        {% for stop in row.stops %}<li>{{ stop }}</li>{% endfor %}
+                      </ol>
+                    {% else %}
+                      <p>RFI hasn’t published stops for this service.</p>
+                      {% if row.operator == "TRENITALIA" and row.category != "BUS" %}
+                        <a hx-boost="false" href="https://www.viaggiatreno.it/vt_pax_internet/mobile?lang=IT">Look up {{ row.number }} on ViaggiaTreno</a>
+                      {% endif %}
+                    {% endif %}
+                  </details>
+                {% else %}
+                  <strong>{{ row.operator }} {{ row.category }}</strong>
+                {% endif %}
                 <div>{% if mode == "arrivals" %}From{% else %}To{% endif %} {{ row.location }}</div>
                 {% if row.notes %}<small>{{ row.notes }}</small>{% endif %}
               </div>

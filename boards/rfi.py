@@ -111,6 +111,7 @@ def parse_row(row):
     category = row.select_one("[id=RCategoria] img")
     delay = row.select_one("[id=RRitardo]")
     details = row.select_one("[id=RDettagli]")
+    popup = details.select_one(".FermateSuccessivePopupStyle") if details else None
 
     delay_text = node_text(delay)
     delay_label = delay.get("aria-label", "").strip() if delay else ""
@@ -119,7 +120,19 @@ def parse_row(row):
     elif delay_label.strip('"').casefold() == "nessuno":
         delay_label = "On time"
 
-    notes = node_text(details)
+    stops = []
+    notes = node_text(details) if popup is None else ""
+    if popup:
+        for heading in popup.select(".titoloInfoAggiuntive"):
+            body = heading.find_next_sibling()
+            if not body or "testoinfoaggiuntive" not in body.get("class", []):
+                continue
+            content = node_text(body)
+            if node_text(heading).casefold() == "fermate successive":
+                route = re.sub(r"^FERMA A:\s*", "", content, flags=re.I)
+                stops.extend(stop for stop in route.split(" - ") if stop)
+            elif content:
+                notes = " ".join(filter(None, (notes, content)))
     if not notes or notes.strip('"').casefold() == "nessuna":
         notes = details.get("aria-label", "").strip() if details else ""
 
@@ -140,5 +153,6 @@ def parse_row(row):
         "platform": node_text(row.select_one("[id=RBinario] div"))
         or node_text(row.select_one("[id=RBinario]")),
         "delay": delay_label or "Delay unavailable",
+        "stops": stops,
         "notes": notes if notes.strip('"').casefold() != "nessuna" else "",
     }

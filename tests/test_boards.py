@@ -43,6 +43,9 @@ class BoardTests(SimpleTestCase):
         self.assertContains(departures, "To ROMA TERMINI")
         self.assertContains(departures, "Platform 16")
         self.assertContains(departures, "On time")
+        self.assertContains(departures, "<summary><strong>TRENITALIA RV 4155</strong></summary>")
+        self.assertContains(departures, "<li>ROMA TERMINI (18:38)</li>", html=True)
+        self.assertContains(departures, "Carriage change")
         fetch.assert_called_with(
             f"{rfi.BASE_URL}ArrivalsDepartures/Monitor?placeId=2385&arrivals=False"
         )
@@ -59,6 +62,7 @@ class BoardTests(SimpleTestCase):
             "WORKS ON THE HIGH SPEED LINE",
             "+5 min",
             "Cambio materiale",
+            "Look up 20517 on ViaggiaTreno",
         ):
             self.assertContains(arrivals, label)
         fetch.assert_called_with(
