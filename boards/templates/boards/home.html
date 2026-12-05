@@ -13,8 +13,8 @@
                hx-get="{% url 'home' %}" hx-trigger="input changed delay:300ms">
         <button type="submit">Search</button>
       </div>
+      <p id="loading" class="htmx-indicator" role="status">Loading RFI data…</p>
     </form>
-    <p id="loading" class="htmx-indicator" role="status">Loading RFI data…</p>
     <div id="results" aria-live="polite">
       {% include "boards/results.html" %}
     </div>
