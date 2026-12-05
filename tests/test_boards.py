@@ -20,6 +20,15 @@ def rfi_document(url):
 
 
 class BoardTests(SimpleTestCase):
+    def test_navigation_and_search_forms_are_in_italian(self):
+        board = self.client.get("/")
+        self.assertContains(board, '<html lang="it">')
+        self.assertContains(board, "Tabelloni")
+        self.assertContains(board, "Cerca una stazione")
+        lookup = self.client.get("/passenger/")
+        self.assertContains(lookup, '<h1>Ricerca treno</h1>', html=True)
+        self.assertContains(lookup, '<label for="train-number">Numero del treno</label>', html=True)
+
     def setUp(self):
         cache.clear()
         self.addCleanup(cache.clear)
@@ -41,12 +50,12 @@ class BoardTests(SimpleTestCase):
         departures = self.client.get("/", {"q": "roma tib", "station": "2385"})
         self.assertContains(departures, "<!doctype html>")
         self.assertContains(departures, "TRENITALIA RV")
-        self.assertContains(departures, "To ROMA TERMINI")
-        self.assertContains(departures, "Platform 16")
-        self.assertContains(departures, "On time")
+        self.assertContains(departures, "Per ROMA TERMINI")
+        self.assertContains(departures, "Binario 16")
+        self.assertContains(departures, "In orario")
         self.assertContains(departures, "station=2385&amp;mode=departures&amp;train=4155")
-        self.assertNotContains(departures, "Upcoming stops")
-        self.assertContains(departures, "Carriage change")
+        self.assertNotContains(departures, "Prossime fermate")
+        self.assertContains(departures, "Cambio carrozza")
         fetch.assert_called_with(
             f"{rfi.BASE_URL}ArrivalsDepartures/Monitor?placeId=2385&arrivals=False"
         )
@@ -58,9 +67,9 @@ class BoardTests(SimpleTestCase):
         )
         self.assertNotContains(arrivals, "<!doctype html>")
         for label in (
-            "From ROMA TERMINI",
+            "Da ROMA TERMINI",
             "21/03/2026 17:54:17",
-            "WORKS ON THE HIGH SPEED LINE",
+            "LAVORI SULLA LINEA AD ALTA VELOCITÀ",
             "+5 min",
             "Cambio materiale",
         ):
@@ -78,9 +87,9 @@ class BoardTests(SimpleTestCase):
                     response = self.client.get(url, headers=headers)
                     self.assertContains(response, 'aria-expanded="true">4155</a>')
                     self.assertContains(response, "<li>ROMA TERMINI (18:38)</li>", html=True)
-                    self.assertContains(response, "ViaggiaTreno data is temporarily unavailable.")
+                    self.assertContains(response, "I dati di ViaggiaTreno sono temporaneamente indisponibili.")
         expired = self.client.get("/?station=2385&mode=departures&train=1234")
-        self.assertContains(expired, "Train 1234 is no longer listed on this live board.")
+        self.assertContains(expired, "Il treno 1234 non è più presente sul tabellone.")
 
     def test_known_run_displays_stops_and_status_inside_ferroviere(self):
         payload = b'{"ritardo": 115, "fermate": [{"stazione": "BOLZANO"}, {"stazione": "ROMA TERMINI"}]}'
@@ -91,7 +100,7 @@ class BoardTests(SimpleTestCase):
             )
         self.assertContains(response, "BOLZANO")
         self.assertContains(response, "ROMA TERMINI")
-        self.assertContains(response, "115 min late")
+        self.assertContains(response, "115 min di ritardo")
         self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
         self.assertIn("/andamentoTreno/S02520/8529/1796425200000", fetch.call_args.args[0].full_url)
 
@@ -127,7 +136,7 @@ class BoardTests(SimpleTestCase):
         with patch("boards.viaggiatreno.urlopen", side_effect=payloads):
             response = self.client.get("/passenger/", {"train": "8529"})
         self.assertContains(response, "<strong>ORA</strong>", html=True)
-        self.assertNotContains(response, "Select a departure")
+        self.assertNotContains(response, "Scegli una partenza")
 
     @patch("boards.rfi.fetch_html", side_effect=rfi_document)
     def test_arrivals_and_departures_load_the_same_stops_inline(self, _):
@@ -135,15 +144,15 @@ class BoardTests(SimpleTestCase):
             with self.subTest(mode=mode):
                 payloads = [
                     BytesIO(f"{number} - ORIGIN - 05/12/26|{number}-S02026-1796425200000".encode()),
-                    BytesIO(b'{"ritardo": 5, "fermate": [{"stazione": "LIVE STOP"}]}'),
+                    BytesIO(b'{"ritardo": 5, "fermate": [{"stazione": "VENEZIA MESTRE"}]}'),
                 ]
                 with patch("boards.viaggiatreno.urlopen", side_effect=payloads):
                     response = self.client.get(
                         "/", {"station": "2385", "mode": mode, "train": number},
                         headers={"HX-Request": "true"},
                     )
-                self.assertContains(response, "<strong>LIVE STOP</strong>", html=True)
-                self.assertContains(response, "5 min late")
+                self.assertContains(response, "<strong>VENEZIA MESTRE</strong>", html=True)
+                self.assertContains(response, "5 min di ritardo")
                 self.assertNotContains(response, "View live details for")
 
     @patch("boards.rfi.fetch_html", side_effect=rfi_document)
@@ -156,7 +165,7 @@ class BoardTests(SimpleTestCase):
             response = self.client.get(
                 "/", {"q": "roma tib", "station": "2385", "mode": "arrivals", "train": "20517"}
             )
-        self.assertContains(response, "Select a departure")
+        self.assertContains(response, "Scegli una partenza")
         page = BeautifulSoup(response.content, "html.parser")
         links = [link["href"] for link in page.select(".train-details .stations a")]
         self.assertEqual(len(links), 2)
@@ -167,7 +176,7 @@ class BoardTests(SimpleTestCase):
     def test_provider_failure_stays_on_ferroviere(self):
         with patch("urllib.request.OpenerDirector.open", side_effect=TimeoutError):
             response = self.client.get("/passenger/", {"train": "8529"})
-        self.assertContains(response, "ViaggiaTreno data is temporarily unavailable.")
+        self.assertContains(response, "I dati di ViaggiaTreno sono temporaneamente indisponibili.")
         self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
 
     def test_invalid_run_identifiers_do_not_call_the_provider(self):
@@ -175,13 +184,13 @@ class BoardTests(SimpleTestCase):
             response = self.client.get(
                 "/passenger/", {"train": "8529", "origin": "invalid", "departure": "1796425200000"}
             )
-        self.assertContains(response, "Select a valid departure.")
+        self.assertContains(response, "Scegli una partenza valida.")
         fetch.assert_not_called()
 
     @patch("boards.rfi.urlopen", side_effect=TimeoutError)
     def test_outage_message_and_retry(self, _):
         response = self.client.get("/", {"q": "roma"}, headers={"HX-Request": "true"})
-        self.assertContains(response, "RFI is temporarily unavailable")
+        self.assertContains(response, "I dati di RFI sono temporaneamente indisponibili")
         with patch("boards.rfi.fetch_html", side_effect=rfi_document):
             self.assertContains(self.client.get("/", {"q": "roma"}), "ROMA TERMINI")
 
@@ -210,9 +219,9 @@ class BoardTests(SimpleTestCase):
             response = self.client.get("/", {"station": "625", "mode": "arrivals"})
         self.assertContains(response, 'class="train"', count=1)
         self.assertContains(response, "VE722")
-        self.assertContains(response, "From CONEGLIANO")
-        self.assertContains(response, "Platform TBD", count=1)
-        self.assertContains(response, "On time", count=1)
+        self.assertContains(response, "Da CONEGLIANO")
+        self.assertContains(response, "Binario da definire", count=1)
+        self.assertContains(response, "In orario", count=1)
         self.assertNotContains(response, "Nessuna")
 
     @patch("boards.rfi.fetch_html")
@@ -229,4 +238,4 @@ class BoardTests(SimpleTestCase):
 
     @patch("boards.rfi.fetch_html", return_value=BeautifulSoup("<div>missing table</div>", "html.parser"))
     def test_unrecognized_board_is_reported(self, _):
-        self.assertContains(self.client.get("/", {"station": "2385"}), "The RFI board could not be read.")
+        self.assertContains(self.client.get("/", {"station": "2385"}), "Impossibile leggere il tabellone RFI.")

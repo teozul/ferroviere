@@ -1,11 +1,11 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"historyRestoreAsHxRequest":false}'>
-  <title>Ferroviere · Italian Train Board</title>
+  <title>Ferroviere · Arrivi e partenze</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'boards/favicon.svg' %}">
   <link rel="stylesheet" href="{% static 'boards/style.css' %}">
   <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
@@ -15,8 +15,8 @@
     {% url 'home' as board_url %}
     {% url 'passenger' as passenger_url %}
     <nav class="tabs site-nav" aria-label="Ferroviere">
-      <a href="{{ board_url }}"{% if request.path == board_url %} aria-current="page"{% endif %}>Station boards</a>
-      <a href="{{ passenger_url }}"{% if request.path == passenger_url %} aria-current="page"{% endif %}>Passenger lookup</a>
+      <a href="{{ board_url }}"{% if request.path == board_url %} aria-current="page"{% endif %}>Tabelloni</a>
+      <a href="{{ passenger_url }}"{% if request.path == passenger_url %} aria-current="page"{% endif %}>Ricerca treno</a>
     </nav>
     {% block content %}{% endblock %}
   </main>

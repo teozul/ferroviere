@@ -1,49 +1,49 @@
 {% if trip.error %}
   <p class="error">{{ trip.error }}</p>
 {% elif trip.details %}
-  <h2>Stops for train {{ trip.number }}</h2>
+  <h2>Fermate del treno {{ trip.number }}</h2>
   {% if trip.details.status %}
     <p>{{ trip.details.status }}</p>
   {% elif trip.details.delay > 0 %}
-    <p>{{ trip.details.delay }} min late</p>
+    <p>{{ trip.details.delay }} min di ritardo</p>
   {% endif %}
   <ol class="trains trip-stops">
     {% for stop in trip.details.stops %}
       <li class="trip-stop">
         <strong>{{ stop.name }}</strong>
         {% if stop.cancelled %}
-          <span>Stop cancelled</span>
+          <span>Fermata soppressa</span>
         {% else %}
           <div>
             {% if stop.arrival or stop.actual_arrival %}
-              <span>Arrival {{ stop.actual_arrival|default:stop.arrival }}</span>
+              <span>Arrivo {{ stop.actual_arrival|default:stop.arrival }}</span>
               {% if stop.arrival and stop.actual_arrival and stop.actual_arrival != stop.arrival %}
-                <small>Scheduled {{ stop.arrival }}</small>
+                <small>Previsto {{ stop.arrival }}</small>
               {% endif %}
             {% endif %}
           </div>
           <div>
             {% if stop.departure or stop.actual_departure %}
-              <span>Departure {{ stop.actual_departure|default:stop.departure }}</span>
+              <span>Partenza {{ stop.actual_departure|default:stop.departure }}</span>
               {% if stop.departure and stop.actual_departure and stop.actual_departure != stop.departure %}
-                <small>Scheduled {{ stop.departure }}</small>
+                <small>Previsto {{ stop.departure }}</small>
               {% endif %}
             {% endif %}
           </div>
         {% endif %}
       </li>
     {% empty %}
-      <li>No stops are available for this departure.</li>
+      <li>Non ci sono fermate disponibili per questa partenza.</li>
     {% endfor %}
   </ol>
 {% elif trip.runs %}
-  <h2>Select a departure</h2>
-  <p>Train {{ trip.number }} has multiple matches. Pick the origin and date on your ticket.</p>
+  <h2>Scegli una partenza</h2>
+  <p>Ci sono più corse per il treno {{ trip.number }}. Scegli la stazione di origine e la data riportate sul biglietto.</p>
   <ul class="stations">
     {% for query, label in trip.runs.items %}
       <li><a href="{{ trip_url }}{{ query }}">{{ label }}</a></li>
     {% endfor %}
   </ul>
 {% elif trip.number %}
-  <p>No departures found for train {{ trip.number }}.</p>
+  <p>Nessuna partenza trovata per il treno {{ trip.number }}.</p>
 {% endif %}

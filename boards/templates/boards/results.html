@@ -1,6 +1,6 @@
 <div class="panels" hx-boost="true" hx-push-url="true">
   <section class="panel" aria-labelledby="stations-heading">
-    <h2 id="stations-heading">Stations</h2>
+    <h2 id="stations-heading">Stazioni</h2>
     {% if search_error %}
       <p class="error">{{ search_error }}</p>
     {% elif stations %}
@@ -15,27 +15,27 @@
         {% endfor %}
       </ul>
     {% elif query %}
-      <p>No station matched “{{ query }}”.</p>
+      <p>Nessuna stazione trovata per «{{ query }}».</p>
     {% else %}
-      <p>Enter a station name to begin.</p>
+      <p>Inserisci il nome di una stazione.</p>
     {% endif %}
   </section>
   <section class="panel" aria-labelledby="board-heading">
-    <h2 id="board-heading">{% if board %}{{ board.station_name }}{% else %}Live board{% endif %}</h2>
+    <h2 id="board-heading">{% if board %}{{ board.station_name }}{% else %}Tabellone in tempo reale{% endif %}</h2>
     {% if station_id %}
-      <nav class="tabs" aria-label="Board type">
+      <nav class="tabs" aria-label="Tipo di tabellone">
         <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode=departures"
-           {% if mode == "departures" %}aria-current="true"{% endif %}>Departures</a>
+           {% if mode == "departures" %}aria-current="true"{% endif %}>Partenze</a>
         <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode=arrivals"
-           {% if mode == "arrivals" %}aria-current="true"{% endif %}>Arrivals</a>
+           {% if mode == "arrivals" %}aria-current="true"{% endif %}>Arrivi</a>
       </nav>
       {% if board_error %}
         <p class="error">{{ board_error }}</p>
       {% else %}
-        {% if board.updated %}<p class="muted">Last updated {{ board.updated }}</p>{% endif %}
+        {% if board.updated %}<p class="muted">Ultimo aggiornamento {{ board.updated }}</p>{% endif %}
         {% for message in board.messages %}<p class="notice">{{ message }}</p>{% endfor %}
         {% if missing_train %}
-          <p class="notice">Train {{ missing_train }} is no longer listed on this live board.</p>
+          <p class="notice">Il treno {{ missing_train }} non è più presente sul tabellone.</p>
         {% endif %}
         <ul class="trains">
           {% for row in board.rows %}
@@ -49,31 +49,31 @@
                        aria-expanded="{% if row == selected_train %}true{% else %}false{% endif %}">{{ row.number }}</a>
                   {% endif %}
                 </strong>
-                <div>{% if mode == "arrivals" %}From{% else %}To{% endif %} {{ row.location }}</div>
+                <div>{% if mode == "arrivals" %}Da{% else %}Per{% endif %} {{ row.location }}</div>
                 {% if row.notes %}<small>{{ row.notes }}</small>{% endif %}
               </div>
-              <div class="train-platform">Platform {{ row.platform|default:"TBD" }}<br><small>{{ row.delay }}</small></div>
+              <div class="train-platform">Binario {{ row.platform|default:"da definire" }}<br><small>{{ row.delay }}</small></div>
               {% if row == selected_train %}
                 <div class="train-details">
                   {% include "boards/trip.html" %}
                   {% if not trip.details and row.stops %}
-                    <p>Upcoming stops from the RFI board</p>
+                    <p>Prossime fermate dal tabellone RFI</p>
                     <ol>
                       {% for stop in row.stops %}<li>{{ stop }}</li>{% endfor %}
                     </ol>
                   {% elif not trip %}
-                    <p>This RFI station board doesn’t include stops for this train.</p>
+                    <p>Il tabellone RFI non mostra le fermate di questo treno.</p>
                   {% endif %}
                 </div>
               {% endif %}
             </li>
           {% empty %}
-            <li>No trains are currently listed.</li>
+            <li>Al momento non ci sono treni sul tabellone.</li>
           {% endfor %}
         </ul>
       {% endif %}
     {% else %}
-      <p>Select a station to view its live board.</p>
+      <p>Seleziona una stazione per vedere arrivi e partenze.</p>
     {% endif %}
   </section>
 </div>

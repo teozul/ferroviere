@@ -68,7 +68,7 @@ def train_details(number, origin, departure):
         raise ValueError("Unexpected ViaggiaTreno detail response.")
 
     return {
-        "status": "Cancelled" if details.get("tipoTreno") == "ST" else "",
+        "status": "Soppresso" if details.get("tipoTreno") == "ST" else "",
         "delay": details.get("ritardo"),
         "stops": [
             {

@@ -26,7 +26,7 @@ def fetch_html(url):
         with urlopen(url, timeout=5) as response:
             return BeautifulSoup(response.read(), "html.parser")
     except (OSError, ValueError) as error:
-        raise RfiUnavailable("RFI is temporarily unavailable. Please try again.") from error
+        raise RfiUnavailable("I dati di RFI sono temporaneamente indisponibili. Riprova.") from error
 
 
 def normalize(value):
@@ -52,7 +52,7 @@ def get_stations():
         if re.fullmatch(r"[0-9]{1,12}", station_id) and name:
             stations.append(Station(station_id, name, normalize(name)))
     if not stations:
-        raise RfiUnavailable("The RFI station list could not be read.")
+        raise RfiUnavailable("Impossibile leggere l’elenco delle stazioni RFI.")
     cache.set("rfi-stations", stations, timeout=3600)
     return stations
 
@@ -83,7 +83,7 @@ def get_board(station_id, mode):
         r"stazione di\s+(.+)$", caption.get("aria-label", "") if caption else "", re.I
     )
     if not station:
-        raise RfiUnavailable("The RFI board could not be read.")
+        raise RfiUnavailable("Impossibile leggere il tabellone RFI.")
 
     updated = re.search(
         r"aggiornato il\s+(\d{2}/\d{2}/\d{4})\s+alle ore\s+(\d{2}:\d{2}:\d{2})",
@@ -123,7 +123,7 @@ def parse_row(row):
     if delay_text:
         delay_label = f"+{delay_text} min"
     elif delay_label.strip('"').casefold() == "nessuno":
-        delay_label = "On time"
+        delay_label = "In orario"
 
     stops = []
     notes = node_text(details) if popup is None else ""
@@ -156,7 +156,7 @@ def parse_row(row):
         "time": node_text(row.select_one("[id=ROrario]")),
         "platform": node_text(row.select_one("[id=RBinario] div"))
         or node_text(row.select_one("[id=RBinario]")),
-        "delay": delay_label or "Delay unavailable",
+        "delay": delay_label or "Ritardo non disponibile",
         "stops": stops,
         "notes": notes if notes.strip('"').casefold() != "nessuna" else "",
     }

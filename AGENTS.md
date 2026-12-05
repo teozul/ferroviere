@@ -16,12 +16,15 @@ Hai Solo Questo and GainPace to Ferroviere's Django and HTMX stack.
   outcomes. Verify external integrations against real responses where available.
 - Follow the existing screen's layout, labels, and shared focus and spacing
   styles. Review UI changes in a browser at desktop, 390 px, and 320 px widths.
+- Write all user-facing interface text in Italian, including accessibility
+  labels, validation, and status messages. Call the train lookup page
+  "Ricerca treno". Keep code, technical documentation, and conversation in English.
 
 ## Verification and delivery
 
 - Work in the current checkout on `main` unless the user asks otherwise.
-  Announce a short, numbered plan for multi-step changes and report verified
-  progress at each checkpoint.
+  Announce a short, numbered plan for multi-step changes and report the
+  completion percentage of each task at each checkpoint.
 - For behavior changes, write a focused regression test and confirm it fails
   before fixing the behavior. Test observable outcomes. Keep fixtures small
   and avoid tests that just mirror code or CSS.
@@ -31,3 +34,4 @@ Hai Solo Questo and GainPace to Ferroviere's Django and HTMX stack.
   only when work changes or a concern calls for another check.
 - Commit verified changes and push each working checkpoint. Report what
   was verified, including any external check that was blocked.
+- Run the full Django test suite before every push. Push only if it passes.
