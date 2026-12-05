@@ -5,16 +5,25 @@
     <p>Use the train number on your ticket to check stops and live status on ViaggiaTreno.</p>
   </header>
   <section class="panel passenger-panel" aria-label="ViaggiaTreno search">
-    <form method="post" action="https://www.viaggiatreno.it/vt_pax_internet/mobile/numero">
+    <form method="get" action="{% url 'passenger' %}">
       <label for="train-number">Train number</label>
       <div class="search">
-        <input id="train-number" name="numeroTreno" value="{{ train_number }}"
+        <input id="train-number" name="train" value="{{ train_number|default:'' }}"
                inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="2478" required>
-        <input type="hidden" name="tipoRicerca" value="numero">
-        <input type="hidden" name="lang" value="IT">
-        <button type="submit">Search on ViaggiaTreno</button>
+        <button type="submit">Find train</button>
       </div>
     </form>
-    <a href="https://www.viaggiatreno.it/vt_pax_internet/mobile?lang=IT">Open ViaggiaTreno’s search page</a>
+    {% if lookup_error %}
+      <p class="error">{{ lookup_error }}</p>
+    {% elif runs %}
+      <ul class="stations">
+        {% for url, label in runs.items %}
+          <li><a href="{{ url }}">{{ label }}</a></li>
+        {% endfor %}
+      </ul>
+    {% elif train_number %}
+      <p>ViaggiaTreno returned no runs for train {{ train_number }}.</p>
+    {% endif %}
+    <p><a href="{{ viaggiatreno_url }}">Search directly on ViaggiaTreno</a></p>
   </section>
 {% endblock %}

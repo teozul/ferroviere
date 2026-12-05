@@ -6,7 +6,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 from django.views.decorators.vary import vary_on_headers
 
-from . import rfi
+from . import rfi, viaggiatreno
 
 
 @require_safe
@@ -49,13 +49,19 @@ def home(request):
 
 
 @require_safe
+@never_cache
 def passenger(request):
-    train_number = request.GET.get("train", "")
-    return render(
-        request,
-        "boards/passenger.html",
-        {"train_number": train_number if re.fullmatch(r"[0-9]{1,6}", train_number) else ""},
-    )
+    train_number = request.GET.get("train", "").strip()
+    context = {"viaggiatreno_url": viaggiatreno.DETAIL_URL}
+    if re.fullmatch(r"[0-9]{1,6}", train_number):
+        context["train_number"] = train_number
+        try:
+            context["runs"] = viaggiatreno.find_runs(train_number)
+        except (OSError, UnicodeError):
+            context["lookup_error"] = "Couldn’t load runs from ViaggiaTreno."
+    elif train_number:
+        context["lookup_error"] = "Enter the numeric train number from your ticket."
+    return render(request, "boards/passenger.html", context)
 
 
 @require_safe
