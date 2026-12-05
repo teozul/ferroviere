@@ -8,6 +8,10 @@ from bs4 import BeautifulSoup
 from django.core.cache import cache
 
 BASE_URL = "https://iechub.rfi.it/ArriviPartenze/"
+TRENITALIA_BRANDS = {
+    "TRENITALIA", "FRECCIAROSSA", "FRECCIARGENTO", "FRECCIABIANCA",
+    "INTERCITY", "INTERCITY NOTTE",
+}
 
 
 class RfiUnavailable(Exception):
@@ -107,7 +111,12 @@ def get_board(station_id, mode):
 
 
 def parse_row(row):
-    operator = row.select_one("[id=RVettore] img")
+    operator_image = row.select_one("[id=RVettore] img")
+    operator = (
+        (operator_image.get("alt", "").strip() if operator_image else "")
+        or node_text(row.select_one("[id=RVettore]"))
+    )
+    number = node_text(row.select_one("[id=RTreno]"))
     category = row.select_one("[id=RCategoria] img")
     delay = row.select_one("[id=RRitardo]")
     details = row.select_one("[id=RDettagli]")
@@ -137,8 +146,7 @@ def parse_row(row):
         notes = details.get("aria-label", "").strip() if details else ""
 
     return {
-        "operator": (operator.get("alt", "").strip() if operator else "")
-        or node_text(row.select_one("[id=RVettore]")),
+        "operator": operator,
         "category": re.sub(
             r"^Categoria\s+",
             "",
@@ -146,7 +154,9 @@ def parse_row(row):
             or node_text(row.select_one("[id=RCategoria]")),
             flags=re.I,
         ),
-        "number": node_text(row.select_one("[id=RTreno]")),
+        "number": number,
+        "viaggiatreno": operator.upper() in TRENITALIA_BRANDS
+        and bool(re.fullmatch(r"[0-9]{1,6}", number)),
         "location": node_text(row.select_one("[id=RStazione] div"))
         or node_text(row.select_one("[id=RStazione]")),
         "time": node_text(row.select_one("[id=ROrario]")),

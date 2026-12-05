@@ -59,9 +59,9 @@
                         {% for stop in row.stops %}<li>{{ stop }}</li>{% endfor %}
                       </ol>
                     {% else %}
-                      <p>RFI hasn’t published stops for this service.</p>
+                      <p>This RFI station board doesn’t include stops for this train.</p>
                     {% endif %}
-                    {% if row.operator == "TRENITALIA" and row.category != "BUS" %}
+                    {% if row.viaggiatreno and row.category != "BUS" %}
                       <a hx-boost="false" href="{% url 'passenger' %}?train={{ row.number|urlencode }}">Look up {{ row.number }} on ViaggiaTreno</a>
                     {% endif %}
                   </div>

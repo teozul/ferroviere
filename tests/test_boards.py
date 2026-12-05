@@ -103,6 +103,23 @@ class BoardTests(SimpleTestCase):
         self.assertContains(invalid, "Enter the numeric train number")
         fetch.assert_called_once_with(f"{viaggiatreno.LOOKUP_URL}/16126", timeout=5)
 
+    def test_frecciarossa_arrival_links_to_viaggiatreno_without_rfi_stops(self):
+        document = BeautifulSoup(
+            """
+            <table id="monitor">
+              <caption aria-label="Elenco dei treni in arrivo nella stazione di ROMA TIBURTINA"></caption>
+              <tr name="treno">
+                <td id="RVettore"><img alt="FRECCIAROSSA"></td>
+                <td id="RTreno">8529</td><td id="RStazione">BOLZANO</td>
+              </tr>
+            </table>
+            """,
+            "html.parser",
+        )
+        with patch("boards.rfi.fetch_html", return_value=document):
+            response = self.client.get("/?station=2385&mode=arrivals&train=8529")
+        self.assertContains(response, 'href="/passenger/?train=8529"')
+
     @patch("boards.viaggiatreno.urlopen", side_effect=TimeoutError)
     def test_passenger_lookup_outage_links_to_viaggiatreno_search(self, _):
         response = self.client.get("/passenger/", {"train": "16126"})
