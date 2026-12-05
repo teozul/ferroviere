@@ -72,15 +72,13 @@ class BoardTests(SimpleTestCase):
     @patch("boards.rfi.fetch_html", side_effect=rfi_document)
     def test_shareable_train_selection(self, _):
         url = "/?station=2385&mode=departures&train=4155"
-        for headers in ({}, {"HX-Request": "true"}):
-            with self.subTest(headers=headers):
-                response = self.client.get(url, headers=headers)
-                self.assertContains(response, 'aria-expanded="true">4155</a>')
-                self.assertContains(response, "<li>ROMA TERMINI (18:38)</li>", html=True)
-
-        fallback = self.client.get("/?station=2385&mode=arrivals&train=20517")
-        self.assertContains(fallback, "View live details for 20517")
-        self.assertContains(fallback, "/passenger/?train=20517")
+        with patch("boards.viaggiatreno.urlopen", side_effect=TimeoutError):
+            for headers in ({}, {"HX-Request": "true"}):
+                with self.subTest(headers=headers):
+                    response = self.client.get(url, headers=headers)
+                    self.assertContains(response, 'aria-expanded="true">4155</a>')
+                    self.assertContains(response, "<li>ROMA TERMINI (18:38)</li>", html=True)
+                    self.assertContains(response, "ViaggiaTreno data is temporarily unavailable.")
         expired = self.client.get("/?station=2385&mode=departures&train=1234")
         self.assertContains(expired, "Train 1234 is no longer listed on this live board.")
 
@@ -97,7 +95,7 @@ class BoardTests(SimpleTestCase):
         self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
         self.assertIn("/andamentoTreno/S02520/8529/1796425200000", fetch.call_args.args[0].full_url)
 
-    def test_frecciarossa_arrival_links_to_viaggiatreno_without_rfi_stops(self):
+    def test_frecciarossa_arrival_uses_live_details_without_rfi_stops(self):
         document = BeautifulSoup(
             """
             <table id="monitor">
@@ -110,35 +108,61 @@ class BoardTests(SimpleTestCase):
             """,
             "html.parser",
         )
-        with patch("boards.rfi.fetch_html", return_value=document):
-            response = self.client.get("/?station=2385&mode=arrivals&train=8529")
-        self.assertContains(response, 'href="/passenger/?train=8529"')
+        with (
+            patch("boards.rfi.fetch_html", return_value=document),
+            patch("boards.viaggiatreno.train_details", return_value={
+                "stops": [{"name": "ORA"}],
+            }),
+        ):
+            response = self.client.get(
+                "/?station=2385&mode=arrivals&train=8529&origin=S02026&departure=1796425200000"
+            )
+        self.assertContains(response, "<strong>ORA</strong>", html=True)
 
-    def test_number_only_lookup_links_to_internal_run_selection(self):
-        payload = b"8529 - BOLZANO - 05/12/26|8529-S02520-1796425200000"
-        with patch("urllib.request.OpenerDirector.open", return_value=BytesIO(payload)):
+    def test_single_match_opens_stops_without_a_selection(self):
+        payloads = [
+            BytesIO(b"8529 - BOLZANO - 05/12/26|8529-S02026-1796425200000"),
+            BytesIO(b'{"fermate": [{"stazione": "BOLZANO"}, {"stazione": "ORA"}]}'),
+        ]
+        with patch("boards.viaggiatreno.urlopen", side_effect=payloads):
             response = self.client.get("/passenger/", {"train": "8529"})
-        self.assertContains(response, 'value="8529"')
-        self.assertContains(
-            response, '/passenger/?train=8529&amp;origin=S02520&amp;departure=1796425200000'
-        )
-        self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
+        self.assertContains(response, "<strong>ORA</strong>", html=True)
+        self.assertNotContains(response, "Select a departure")
 
     @patch("boards.rfi.fetch_html", side_effect=rfi_document)
-    def test_arrival_and_departure_links_use_the_passenger_lookup(self, _):
+    def test_arrivals_and_departures_load_the_same_stops_inline(self, _):
         for mode, number in (("arrivals", "20517"), ("departures", "4155")):
             with self.subTest(mode=mode):
-                board = self.client.get(
-                    "/", {"station": "2385", "mode": mode, "train": number},
-                    headers={"HX-Request": "true"},
-                )
-                page = BeautifulSoup(board.content, "html.parser")
-                link = page.select_one(".train-details a")
-                self.assertIsNotNone(link)
-                with patch("urllib.request.OpenerDirector.open", return_value=BytesIO(b"")):
-                    response = self.client.get(link["href"])
-                self.assertContains(response, f'value="{number}"')
-                self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
+                payloads = [
+                    BytesIO(f"{number} - ORIGIN - 05/12/26|{number}-S02026-1796425200000".encode()),
+                    BytesIO(b'{"ritardo": 5, "fermate": [{"stazione": "LIVE STOP"}]}'),
+                ]
+                with patch("boards.viaggiatreno.urlopen", side_effect=payloads):
+                    response = self.client.get(
+                        "/", {"station": "2385", "mode": mode, "train": number},
+                        headers={"HX-Request": "true"},
+                    )
+                self.assertContains(response, "<strong>LIVE STOP</strong>", html=True)
+                self.assertContains(response, "5 min late")
+                self.assertNotContains(response, "View live details for")
+
+    @patch("boards.rfi.fetch_html", side_effect=rfi_document)
+    def test_multiple_departures_keep_the_station_and_board_in_selection_links(self, _):
+        payload = (
+            b"20517 - ORTE - 05/12/26|20517-S02026-1796425200000\n"
+            b"20517 - ORTE - 06/12/26|20517-S02026-1796511600000"
+        )
+        with patch("boards.viaggiatreno.urlopen", return_value=BytesIO(payload)):
+            response = self.client.get(
+                "/", {"q": "roma tib", "station": "2385", "mode": "arrivals", "train": "20517"}
+            )
+        self.assertContains(response, "Select a departure")
+        page = BeautifulSoup(response.content, "html.parser")
+        links = [link["href"] for link in page.select(".train-details .stations a")]
+        self.assertEqual(len(links), 2)
+        with patch("boards.viaggiatreno.urlopen", return_value=BytesIO(b'{"fermate": [{"stazione": "ORTE"}]}')):
+            selected = self.client.get("/" + links[1])
+        self.assertContains(selected, "<strong>ORTE</strong>", html=True)
 
     def test_provider_failure_stays_on_ferroviere(self):
         with patch("urllib.request.OpenerDirector.open", side_effect=TimeoutError):
@@ -151,7 +175,7 @@ class BoardTests(SimpleTestCase):
             response = self.client.get(
                 "/passenger/", {"train": "8529", "origin": "invalid", "departure": "1796425200000"}
             )
-        self.assertContains(response, "Invalid train run.")
+        self.assertContains(response, "Select a valid departure.")
         fetch.assert_not_called()
 
     @patch("boards.rfi.urlopen", side_effect=TimeoutError)

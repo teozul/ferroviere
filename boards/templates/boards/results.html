@@ -51,23 +51,21 @@
                 </strong>
                 <div>{% if mode == "arrivals" %}From{% else %}To{% endif %} {{ row.location }}</div>
                 {% if row.notes %}<small>{{ row.notes }}</small>{% endif %}
-                {% if row == selected_train %}
-                  <div class="train-details">
-                    {% if row.stops %}
-                      <p>Upcoming stops</p>
-                      <ol>
-                        {% for stop in row.stops %}<li>{{ stop }}</li>{% endfor %}
-                      </ol>
-                    {% else %}
-                      <p>This RFI station board doesn’t include stops for this train.</p>
-                    {% endif %}
-                    {% if viaggiatreno_train %}
-                      <a hx-boost="false" href="{% url 'passenger' %}?train={{ viaggiatreno_train|urlencode }}">View live details for {{ viaggiatreno_train }}</a>
-                    {% endif %}
-                  </div>
-                {% endif %}
               </div>
-              <div>Platform {{ row.platform|default:"TBD" }}<br><small>{{ row.delay }}</small></div>
+              <div class="train-platform">Platform {{ row.platform|default:"TBD" }}<br><small>{{ row.delay }}</small></div>
+              {% if row == selected_train %}
+                <div class="train-details">
+                  {% include "boards/trip.html" %}
+                  {% if not trip.details and row.stops %}
+                    <p>Upcoming stops from the RFI board</p>
+                    <ol>
+                      {% for stop in row.stops %}<li>{{ stop }}</li>{% endfor %}
+                    </ol>
+                  {% elif not trip %}
+                    <p>This RFI station board doesn’t include stops for this train.</p>
+                  {% endif %}
+                </div>
+              {% endif %}
             </li>
           {% empty %}
             <li>No trains are currently listed.</li>
