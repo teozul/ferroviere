@@ -15,15 +15,9 @@
     </form>
     {% if lookup_error %}
       <p class="error">{{ lookup_error }}</p>
-    {% elif runs %}
-      <ul class="stations">
-        {% for url, label in runs.items %}
-          <li><a href="{{ url }}">{{ label }}</a></li>
-        {% endfor %}
-      </ul>
-    {% elif train_number %}
-      <p>ViaggiaTreno returned no runs for train {{ train_number }}.</p>
+    {% elif train_number and not has_exact_run %}
+      <p>Enter <strong>{{ train_number }}</strong> in ViaggiaTreno’s train search.</p>
     {% endif %}
-    <p><a href="{{ viaggiatreno_url }}">Search directly on ViaggiaTreno</a></p>
+    <p><a href="{{ viaggiatreno_url }}">{% if has_exact_run %}View train {{ train_number }} on ViaggiaTreno{% else %}Open ViaggiaTreno search{% endif %}</a></p>
   </section>
 {% endblock %}

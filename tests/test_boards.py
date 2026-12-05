@@ -1,4 +1,3 @@
-from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -84,24 +83,15 @@ class BoardTests(SimpleTestCase):
         expired = self.client.get("/?station=2385&mode=departures&train=1234")
         self.assertContains(expired, "Train 1234 is no longer listed on this live board.")
 
-    @patch("boards.viaggiatreno.urlopen")
-    def test_passenger_mode_links_to_the_new_viaggiatreno_run_page(self, fetch):
-        fetch.return_value = BytesIO(
-            b"16126 - ROMA TERMINI - 05/12/26|16126-S02520-1796425200000\n"
-            b"16126 - ROMA TERMINI - 06/12/26|16126-S02520-1796511600000\n"
-            b"16127 - OTHER - 05/12/26|16127-S02520-1796425200000\n"
+    def test_known_run_has_a_link_to_the_exact_viaggiatreno_detail(self):
+        response = self.client.get(
+            "/passenger/",
+            {"train": "16126", "origin": "S02520", "departure": "1796425200000"},
         )
-        response = self.client.get("/passenger/", {"train": "16126"})
-        self.assertContains(response, 'href="/passenger/" aria-current="page"')
-        self.assertContains(response, 'name="train" value="16126"')
-        for timestamp in ("1796425200000", "1796511600000"):
-            self.assertContains(
-                response, f"{viaggiatreno.DETAIL_URL}?treno=16126&amp;origine=S02520&amp;datapartenza={timestamp}"
-            )
-        self.assertNotContains(response, "16127")
-        invalid = self.client.get("/passenger/", {"train": "VE722"})
-        self.assertContains(invalid, "Enter the numeric train number")
-        fetch.assert_called_once_with(f"{viaggiatreno.LOOKUP_URL}/16126", timeout=5)
+        self.assertContains(
+            response,
+            f'{viaggiatreno.DETAIL_URL}?treno=16126&amp;origine=S02520&amp;datapartenza=1796425200000',
+        )
 
     def test_frecciarossa_arrival_links_to_viaggiatreno_without_rfi_stops(self):
         document = BeautifulSoup(
@@ -120,10 +110,18 @@ class BoardTests(SimpleTestCase):
             response = self.client.get("/?station=2385&mode=arrivals&train=8529")
         self.assertContains(response, 'href="/passenger/?train=8529"')
 
-    @patch("boards.viaggiatreno.urlopen", side_effect=TimeoutError)
-    def test_passenger_lookup_outage_links_to_viaggiatreno_search(self, _):
-        response = self.client.get("/passenger/", {"train": "16126"})
-        self.assertContains(response, "Couldn’t load runs from ViaggiaTreno.")
+    def test_number_only_lookup_hands_off_without_calling_the_provider(self):
+        with patch("urllib.request.OpenerDirector.open", side_effect=TimeoutError) as fetch:
+            response = self.client.get("/passenger/", {"train": "8529"})
+        self.assertContains(response, 'value="8529"')
+        self.assertContains(response, f'href="{viaggiatreno.DETAIL_URL}"')
+        fetch.assert_not_called()
+
+    def test_invalid_run_identifiers_do_not_generate_a_detail_link(self):
+        response = self.client.get(
+            "/passenger/", {"train": "8529", "origin": "invalid", "departure": "1796425200000"}
+        )
+        self.assertNotContains(response, "datapartenza")
         self.assertContains(response, f'href="{viaggiatreno.DETAIL_URL}"')
 
     @patch("boards.rfi.urlopen", side_effect=TimeoutError)

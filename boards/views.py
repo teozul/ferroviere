@@ -55,10 +55,10 @@ def passenger(request):
     context = {"viaggiatreno_url": viaggiatreno.DETAIL_URL}
     if re.fullmatch(r"[0-9]{1,6}", train_number):
         context["train_number"] = train_number
-        try:
-            context["runs"] = viaggiatreno.find_runs(train_number)
-        except (OSError, UnicodeError):
-            context["lookup_error"] = "Couldn’t load runs from ViaggiaTreno."
+        context["viaggiatreno_url"] = viaggiatreno.detail_url(
+            train_number, request.GET.get("origin", ""), request.GET.get("departure", "")
+        )
+        context["has_exact_run"] = context["viaggiatreno_url"] != viaggiatreno.DETAIL_URL
     elif train_number:
         context["lookup_error"] = "Enter the numeric train number from your ticket."
     return render(request, "boards/passenger.html", context)
