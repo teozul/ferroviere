@@ -62,7 +62,7 @@
                       <p>This RFI station board doesn’t include stops for this train.</p>
                     {% endif %}
                     {% if viaggiatreno_train %}
-                      <a hx-boost="false" href="{% url 'passenger' %}?train={{ viaggiatreno_train|urlencode }}">Look up {{ viaggiatreno_train }} on ViaggiaTreno</a>
+                      <a hx-boost="false" href="{% url 'passenger' %}?train={{ viaggiatreno_train|urlencode }}">View live details for {{ viaggiatreno_train }}</a>
                     {% endif %}
                   </div>
                 {% endif %}

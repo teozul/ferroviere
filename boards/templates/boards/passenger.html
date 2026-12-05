@@ -2,7 +2,7 @@
 {% block content %}
   <header>
     <h1>Find your train</h1>
-    <p>Use the train number on your ticket to check stops and live status on ViaggiaTreno.</p>
+    <p>Use the train number on your ticket to check stops and live status.</p>
   </header>
   <section class="panel passenger-panel" aria-label="ViaggiaTreno search">
     <form method="get" action="{% url 'passenger' %}">
@@ -15,9 +15,39 @@
     </form>
     {% if lookup_error %}
       <p class="error">{{ lookup_error }}</p>
-    {% elif train_number and not has_exact_run %}
-      <p>Enter <strong>{{ train_number }}</strong> in ViaggiaTreno’s train search.</p>
+    {% elif details %}
+      <h2>Train {{ train_number }}</h2>
+      {% if details.status %}
+        <p>{{ details.status }}</p>
+      {% elif details.delay > 0 %}
+        <p>{{ details.delay }} min late</p>
+      {% endif %}
+      <ol class="trains">
+        {% for stop in details.stops %}
+          <li class="train">
+            <strong>{{ stop.name }}</strong>
+            <div>
+              {% if stop.cancelled %}
+                Stop cancelled
+              {% else %}
+                {% if stop.arrival %}<div>Arrival {{ stop.actual_arrival|default:stop.arrival }}{% if stop.actual_arrival and stop.actual_arrival != stop.arrival %} <small>Scheduled {{ stop.arrival }}</small>{% endif %}</div>{% endif %}
+                {% if stop.departure %}<div>Departure {{ stop.actual_departure|default:stop.departure }}{% if stop.actual_departure and stop.actual_departure != stop.departure %} <small>Scheduled {{ stop.departure }}</small>{% endif %}</div>{% endif %}
+              {% endif %}
+            </div>
+          </li>
+        {% empty %}
+          <li>No stops are available for this run.</li>
+        {% endfor %}
+      </ol>
+    {% elif runs %}
+      <h2>Choose a run</h2>
+      <ul class="stations">
+        {% for query, label in runs.items %}
+          <li><a href="{% url 'passenger' %}?{{ query }}">{{ label }}</a></li>
+        {% endfor %}
+      </ul>
+    {% elif train_number %}
+      <p>No runs found for train {{ train_number }}.</p>
     {% endif %}
-    <p><a href="{{ viaggiatreno_url }}">{% if has_exact_run %}View train {{ train_number }} on ViaggiaTreno{% else %}Open ViaggiaTreno search{% endif %}</a></p>
   </section>
 {% endblock %}

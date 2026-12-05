@@ -1,3 +1,4 @@
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -5,7 +6,7 @@ from bs4 import BeautifulSoup
 from django.core.cache import cache
 from django.test import SimpleTestCase, override_settings
 
-from boards import rfi, viaggiatreno
+from boards import rfi
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -78,20 +79,23 @@ class BoardTests(SimpleTestCase):
                 self.assertContains(response, "<li>ROMA TERMINI (18:38)</li>", html=True)
 
         fallback = self.client.get("/?station=2385&mode=arrivals&train=20517")
-        self.assertContains(fallback, "Look up 20517 on ViaggiaTreno")
+        self.assertContains(fallback, "View live details for 20517")
         self.assertContains(fallback, "/passenger/?train=20517")
         expired = self.client.get("/?station=2385&mode=departures&train=1234")
         self.assertContains(expired, "Train 1234 is no longer listed on this live board.")
 
-    def test_known_run_has_a_link_to_the_exact_viaggiatreno_detail(self):
-        response = self.client.get(
-            "/passenger/",
-            {"train": "16126", "origin": "S02520", "departure": "1796425200000"},
-        )
-        self.assertContains(
-            response,
-            f'{viaggiatreno.DETAIL_URL}?treno=16126&amp;origine=S02520&amp;datapartenza=1796425200000',
-        )
+    def test_known_run_displays_stops_and_status_inside_ferroviere(self):
+        payload = b'{"ritardo": 115, "fermate": [{"stazione": "BOLZANO"}, {"stazione": "ROMA TERMINI"}]}'
+        with patch("urllib.request.OpenerDirector.open", return_value=BytesIO(payload)) as fetch:
+            response = self.client.get(
+                "/passenger/",
+                {"train": "8529", "origin": "S02520", "departure": "1796425200000"},
+            )
+        self.assertContains(response, "BOLZANO")
+        self.assertContains(response, "ROMA TERMINI")
+        self.assertContains(response, "115 min late")
+        self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
+        self.assertIn("/andamentoTreno/S02520/8529/1796425200000", fetch.call_args.args[0].full_url)
 
     def test_frecciarossa_arrival_links_to_viaggiatreno_without_rfi_stops(self):
         document = BeautifulSoup(
@@ -110,15 +114,18 @@ class BoardTests(SimpleTestCase):
             response = self.client.get("/?station=2385&mode=arrivals&train=8529")
         self.assertContains(response, 'href="/passenger/?train=8529"')
 
-    def test_number_only_lookup_hands_off_without_calling_the_provider(self):
-        with patch("urllib.request.OpenerDirector.open", side_effect=TimeoutError) as fetch:
+    def test_number_only_lookup_links_to_internal_run_selection(self):
+        payload = b"8529 - BOLZANO - 05/12/26|8529-S02520-1796425200000"
+        with patch("urllib.request.OpenerDirector.open", return_value=BytesIO(payload)):
             response = self.client.get("/passenger/", {"train": "8529"})
         self.assertContains(response, 'value="8529"')
-        self.assertContains(response, f'href="{viaggiatreno.DETAIL_URL}"')
-        fetch.assert_not_called()
+        self.assertContains(
+            response, '/passenger/?train=8529&amp;origin=S02520&amp;departure=1796425200000'
+        )
+        self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
 
     @patch("boards.rfi.fetch_html", side_effect=rfi_document)
-    def test_arrival_and_departure_links_use_the_passenger_handoff(self, _):
+    def test_arrival_and_departure_links_use_the_passenger_lookup(self, _):
         for mode, number in (("arrivals", "20517"), ("departures", "4155")):
             with self.subTest(mode=mode):
                 board = self.client.get(
@@ -126,18 +133,26 @@ class BoardTests(SimpleTestCase):
                     headers={"HX-Request": "true"},
                 )
                 page = BeautifulSoup(board.content, "html.parser")
-                link = page.select_one('.train-details a')
+                link = page.select_one(".train-details a")
                 self.assertIsNotNone(link)
-                response = self.client.get(link["href"])
+                with patch("urllib.request.OpenerDirector.open", return_value=BytesIO(b"")):
+                    response = self.client.get(link["href"])
                 self.assertContains(response, f'value="{number}"')
-                self.assertContains(response, f'href="{viaggiatreno.DETAIL_URL}"')
+                self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
 
-    def test_invalid_run_identifiers_do_not_generate_a_detail_link(self):
-        response = self.client.get(
-            "/passenger/", {"train": "8529", "origin": "invalid", "departure": "1796425200000"}
-        )
-        self.assertNotContains(response, "datapartenza")
-        self.assertContains(response, f'href="{viaggiatreno.DETAIL_URL}"')
+    def test_provider_failure_stays_on_ferroviere(self):
+        with patch("urllib.request.OpenerDirector.open", side_effect=TimeoutError):
+            response = self.client.get("/passenger/", {"train": "8529"})
+        self.assertContains(response, "ViaggiaTreno data is temporarily unavailable.")
+        self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
+
+    def test_invalid_run_identifiers_do_not_call_the_provider(self):
+        with patch("urllib.request.OpenerDirector.open") as fetch:
+            response = self.client.get(
+                "/passenger/", {"train": "8529", "origin": "invalid", "departure": "1796425200000"}
+            )
+        self.assertContains(response, "Invalid train run.")
+        fetch.assert_not_called()
 
     @patch("boards.rfi.urlopen", side_effect=TimeoutError)
     def test_outage_message_and_retry(self, _):

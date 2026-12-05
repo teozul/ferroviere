@@ -55,13 +55,22 @@ def home(request):
 @never_cache
 def passenger(request):
     train_number = request.GET.get("train", "").strip()
-    context = {"viaggiatreno_url": viaggiatreno.DETAIL_URL}
+    context = {}
     if viaggiatreno.valid_train_number(train_number):
         context["train_number"] = train_number
-        context["viaggiatreno_url"] = viaggiatreno.detail_url(
-            train_number, request.GET.get("origin", ""), request.GET.get("departure", "")
-        )
-        context["has_exact_run"] = context["viaggiatreno_url"] != viaggiatreno.DETAIL_URL
+        origin = request.GET.get("origin", "")
+        departure = request.GET.get("departure", "")
+        try:
+            if not origin and not departure:
+                context["runs"] = viaggiatreno.find_runs(train_number)
+            elif viaggiatreno.valid_run(origin, departure):
+                context["details"] = viaggiatreno.train_details(train_number, origin, departure)
+                if context["details"] is None:
+                    context["lookup_error"] = "Live details are unavailable for this run."
+            else:
+                context["lookup_error"] = "Invalid train run."
+        except (OSError, ValueError):
+            context["lookup_error"] = "ViaggiaTreno data is temporarily unavailable."
     elif train_number:
         context["lookup_error"] = "Enter the numeric train number from your ticket."
     return render(request, "boards/passenger.html", context)
