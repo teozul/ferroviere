@@ -66,13 +66,39 @@ a { color: var(--link); }
 .panels { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: var(--section-gap); align-items: start; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: var(--panel-padding); overflow-wrap: anywhere; }
 .stations, .trains { padding: 0; margin: 0; list-style: none; }
-.stations a, .tabs a, .theme-toggle { border: 1px solid var(--border); border-radius: .6rem; padding: .5rem .75rem; text-decoration: none; }
+.stations a, .tabs a { border: 1px solid var(--border); border-radius: .6rem; padding: .5rem .75rem; text-decoration: none; }
 .stations a { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-top: .5rem; }
-a:hover, a[aria-current], .theme-toggle:hover, .theme-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--selected); }
+a:hover, a[aria-current] { border-color: var(--accent); background: var(--selected); }
 .tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .site-controls { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem; margin-bottom: var(--section-gap); }
 .site-nav { margin: 0; }
-.theme-toggle { color: var(--link); background: var(--surface); font-weight: 400; }
+.theme-switch {
+  position: relative;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: .6rem;
+  background: var(--surface);
+}
+.theme-switch:not([hidden]) { display: flex; }
+.theme-switch input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; }
+.theme-switch label {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.theme-switch svg { width: 1.125rem; height: 1.125rem; }
+.theme-switch label:hover { color: var(--link); }
+.theme-switch input:checked + label { border-color: var(--accent); background: var(--selected); color: var(--link); }
+.theme-switch input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -3px; }
 .train { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) minmax(6rem, auto); gap: .75rem; padding: .75rem 0; border-top: 1px solid var(--border); }
 .train-platform { text-align: right; }
 .time { font-variant-numeric: tabular-nums; }
@@ -97,7 +123,7 @@ small, .muted { color: var(--muted); }
 @media (max-width: 27rem) {
   .site-controls { font-size: .875rem; gap: .375rem; }
   .site-nav { gap: .375rem; }
-  .site-nav a, .theme-toggle { box-sizing: border-box; min-height: 44px; padding: .625rem .5rem; }
+  .site-nav a { box-sizing: border-box; min-height: 44px; padding: .625rem .5rem; }
   .train { grid-template-columns: 3rem minmax(0, 1fr); gap: .375rem .75rem; }
   .train-platform { grid-column: 2; text-align: left; }
   .trip-stop { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem .75rem; }

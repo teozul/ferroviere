@@ -1,11 +1,11 @@
 (() => {
   const storageKey = "ferroviere-theme";
   const root = document.documentElement;
-  let toggle;
+  let choices = [];
 
   function applyTheme(theme) {
     root.dataset.theme = theme;
-    toggle?.setAttribute("aria-pressed", String(theme === "light"));
+    for (const choice of choices) choice.checked = choice.value === theme;
   }
 
   function restoreTheme() {
@@ -19,11 +19,12 @@
   restoreTheme();
 
   document.addEventListener("DOMContentLoaded", () => {
-    toggle = document.getElementById("theme-toggle");
+    const switcher = document.getElementById("theme-switch");
+    choices = switcher.querySelectorAll("input");
     applyTheme(root.dataset.theme);
-    toggle.hidden = false;
-    toggle.addEventListener("click", () => {
-      const theme = root.dataset.theme === "light" ? "dark" : "light";
+    switcher.hidden = false;
+    switcher.addEventListener("change", (event) => {
+      const theme = event.target.value;
       applyTheme(theme);
       try {
         localStorage.setItem(storageKey, theme);
