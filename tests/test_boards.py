@@ -72,6 +72,36 @@ class BoardTests(SimpleTestCase):
         with patch("boards.rfi.fetch_html", side_effect=rfi_document):
             self.assertContains(self.client.get("/", {"q": "roma"}), "ROMA TERMINI")
 
+    def test_padding_is_hidden_and_real_service_without_platform_remains(self):
+        document = BeautifulSoup(
+            """
+            <table id="monitor">
+              <caption aria-label="Elenco dei treni in arrivo nella stazione di BELLUNO"></caption>
+              <tr name="treno" id="VE722">
+                <td id="RTreno">VE722</td><td id="ROrario">23:22</td>
+                <td id="RStazione">CONEGLIANO</td>
+                <td id="RRitardo" aria-label='"Nessuno"'></td>
+                <td id="RDettagli" aria-label='"Nessuna"'></td>
+              </tr>
+              <tr name="treno">
+                <td id="RTreno"> </td><td id="ROrario"></td><td id="RStazione"></td>
+                <td id="RRitardo" aria-label='"Nessuno"'></td>
+                <td id="RBinario" aria-label='"NonDisponibile"'></td>
+                <td id="RDettagli" aria-label='"Nessuna"'></td>
+              </tr>
+            </table>
+            """,
+            "html.parser",
+        )
+        with patch("boards.rfi.fetch_html", return_value=document):
+            response = self.client.get("/", {"station": "625", "mode": "arrivals"})
+        self.assertContains(response, 'class="train"', count=1)
+        self.assertContains(response, "VE722")
+        self.assertContains(response, "From CONEGLIANO")
+        self.assertContains(response, "Platform TBD", count=1)
+        self.assertContains(response, "On time", count=1)
+        self.assertNotContains(response, "Nessuna")
+
     @patch("boards.rfi.fetch_html")
     def test_invalid_params_and_health_do_not_contact_source(self, fetch):
         self.assertEqual(self.client.get("/", {"station": "../other"}).status_code, 400)

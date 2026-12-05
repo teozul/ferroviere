@@ -98,7 +98,11 @@ def get_board(station_id, mode):
             for node in document.select(".marqueeinfosupp > div")
             if (message := node_text(node))
         ],
-        "rows": [parse_row(row) for row in table.select("tr[name=treno]")],
+        "rows": [
+            train
+            for row in table.select("tr[name=treno]")
+            if (train := parse_row(row))["number"] or train["time"] or train["location"]
+        ],
     }
 
 
@@ -112,11 +116,11 @@ def parse_row(row):
     delay_label = delay.get("aria-label", "").strip() if delay else ""
     if delay_text:
         delay_label = f"+{delay_text} min"
-    elif delay_label.casefold() == "nessuno":
+    elif delay_label.strip('"').casefold() == "nessuno":
         delay_label = "On time"
 
     notes = node_text(details)
-    if not notes or notes.casefold() == "nessuna":
+    if not notes or notes.strip('"').casefold() == "nessuna":
         notes = details.get("aria-label", "").strip() if details else ""
 
     return {
@@ -136,5 +140,5 @@ def parse_row(row):
         "platform": node_text(row.select_one("[id=RBinario] div"))
         or node_text(row.select_one("[id=RBinario]")),
         "delay": delay_label or "Delay unavailable",
-        "notes": notes if notes.casefold() != "nessuna" else "",
+        "notes": notes if notes.strip('"').casefold() != "nessuna" else "",
     }
