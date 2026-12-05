@@ -117,6 +117,21 @@ class BoardTests(SimpleTestCase):
         self.assertContains(response, f'href="{viaggiatreno.DETAIL_URL}"')
         fetch.assert_not_called()
 
+    @patch("boards.rfi.fetch_html", side_effect=rfi_document)
+    def test_arrival_and_departure_links_use_the_passenger_handoff(self, _):
+        for mode, number in (("arrivals", "20517"), ("departures", "4155")):
+            with self.subTest(mode=mode):
+                board = self.client.get(
+                    "/", {"station": "2385", "mode": mode, "train": number},
+                    headers={"HX-Request": "true"},
+                )
+                page = BeautifulSoup(board.content, "html.parser")
+                link = page.select_one('.train-details a')
+                self.assertIsNotNone(link)
+                response = self.client.get(link["href"])
+                self.assertContains(response, f'value="{number}"')
+                self.assertContains(response, f'href="{viaggiatreno.DETAIL_URL}"')
+
     def test_invalid_run_identifiers_do_not_generate_a_detail_link(self):
         response = self.client.get(
             "/passenger/", {"train": "8529", "origin": "invalid", "departure": "1796425200000"}

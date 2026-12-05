@@ -8,10 +8,6 @@ from bs4 import BeautifulSoup
 from django.core.cache import cache
 
 BASE_URL = "https://iechub.rfi.it/ArriviPartenze/"
-TRENITALIA_BRANDS = {
-    "TRENITALIA", "FRECCIAROSSA", "FRECCIARGENTO", "FRECCIABIANCA",
-    "INTERCITY", "INTERCITY NOTTE",
-}
 
 
 class RfiUnavailable(Exception):
@@ -155,8 +151,6 @@ def parse_row(row):
             flags=re.I,
         ),
         "number": number,
-        "viaggiatreno": operator.upper() in TRENITALIA_BRANDS
-        and bool(re.fullmatch(r"[0-9]{1,6}", number)),
         "location": node_text(row.select_one("[id=RStazione] div"))
         or node_text(row.select_one("[id=RStazione]")),
         "time": node_text(row.select_one("[id=ROrario]")),

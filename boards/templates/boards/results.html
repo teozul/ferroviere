@@ -61,8 +61,8 @@
                     {% else %}
                       <p>This RFI station board doesn’t include stops for this train.</p>
                     {% endif %}
-                    {% if row.viaggiatreno and row.category != "BUS" %}
-                      <a hx-boost="false" href="{% url 'passenger' %}?train={{ row.number|urlencode }}">Look up {{ row.number }} on ViaggiaTreno</a>
+                    {% if viaggiatreno_train %}
+                      <a hx-boost="false" href="{% url 'passenger' %}?train={{ viaggiatreno_train|urlencode }}">Look up {{ viaggiatreno_train }} on ViaggiaTreno</a>
                     {% endif %}
                   </div>
                 {% endif %}

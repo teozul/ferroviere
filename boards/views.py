@@ -36,11 +36,14 @@ def home(request):
             board = rfi.get_board(station_id, mode)
             context["board"] = board
             if train_number:
-                context["selected_train"] = next(
+                selected_train = next(
                     (row for row in board["rows"] if row["number"] == train_number), None
                 )
-                if context["selected_train"] is None:
+                context["selected_train"] = selected_train
+                if selected_train is None:
                     context["missing_train"] = train_number
+                elif viaggiatreno.supports_board_train(selected_train):
+                    context["viaggiatreno_train"] = train_number
         except rfi.RfiUnavailable as error:
             context["board_error"] = str(error)
 
@@ -53,7 +56,7 @@ def home(request):
 def passenger(request):
     train_number = request.GET.get("train", "").strip()
     context = {"viaggiatreno_url": viaggiatreno.DETAIL_URL}
-    if re.fullmatch(r"[0-9]{1,6}", train_number):
+    if viaggiatreno.valid_train_number(train_number):
         context["train_number"] = train_number
         context["viaggiatreno_url"] = viaggiatreno.detail_url(
             train_number, request.GET.get("origin", ""), request.GET.get("departure", "")
