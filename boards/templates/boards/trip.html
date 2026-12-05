@@ -7,35 +7,7 @@
   {% elif trip.details.delay > 0 %}
     <p>{{ trip.details.delay }} min di ritardo</p>
   {% endif %}
-  <ol class="trains trip-stops">
-    {% for stop in trip.details.stops %}
-      <li class="trip-stop">
-        <strong>{{ stop.name }}</strong>
-        {% if stop.cancelled %}
-          <span>Fermata soppressa</span>
-        {% else %}
-          <div>
-            {% if stop.arrival or stop.actual_arrival %}
-              <span>Arrivo {{ stop.actual_arrival|default:stop.arrival }}</span>
-              {% if stop.arrival and stop.actual_arrival and stop.actual_arrival != stop.arrival %}
-                <small>Previsto {{ stop.arrival }}</small>
-              {% endif %}
-            {% endif %}
-          </div>
-          <div>
-            {% if stop.departure or stop.actual_departure %}
-              <span>Partenza {{ stop.actual_departure|default:stop.departure }}</span>
-              {% if stop.departure and stop.actual_departure and stop.actual_departure != stop.departure %}
-                <small>Previsto {{ stop.departure }}</small>
-              {% endif %}
-            {% endif %}
-          </div>
-        {% endif %}
-      </li>
-    {% empty %}
-      <li>Non ci sono fermate disponibili per questa partenza.</li>
-    {% endfor %}
-  </ol>
+  {% include "boards/stops.html" with stops=trip.details.stops only %}
 {% elif trip.runs %}
   <h2>Scegli una partenza</h2>
   <p>Ci sono più corse per il treno {{ trip.number }}. Scegli la stazione di origine e la data riportate sul biglietto.</p>

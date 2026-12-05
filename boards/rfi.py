@@ -135,7 +135,12 @@ def parse_row(row):
             content = node_text(body)
             if node_text(heading).casefold() == "fermate successive":
                 route = re.sub(r"^FERMA A:\s*", "", content, flags=re.I)
-                stops.extend(stop for stop in route.split(" - ") if stop)
+                for stop in filter(None, route.split(" - ")):
+                    timed_stop = re.fullmatch(r"(.+?)\s*\(([0-9]{1,2}:[0-9]{2})\)", stop)
+                    if timed_stop:
+                        stops.append({"name": timed_stop[1], "time": timed_stop[2].zfill(5)})
+                    else:
+                        stops.append({"name": stop})
             elif content:
                 notes = " ".join(filter(None, (notes, content)))
     if not notes or notes.strip('"').casefold() == "nessuna":

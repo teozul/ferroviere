@@ -1,0 +1,31 @@
+<ol class="trains trip-stops">
+  {% for stop in stops %}
+    <li class="trip-stop">
+      <strong>{{ stop.name }}</strong>
+      {% if stop.cancelled %}
+        <span class="stop-time">Fermata soppressa</span>
+      {% elif stop.time %}
+        <span class="stop-time">Orario {{ stop.time }}</span>
+      {% else %}
+        <div>
+          {% if stop.arrival or stop.actual_arrival %}
+            <span>Arrivo {{ stop.actual_arrival|default:stop.arrival }}</span>
+            {% if stop.arrival and stop.actual_arrival and stop.actual_arrival != stop.arrival %}
+              <small>Previsto {{ stop.arrival }}</small>
+            {% endif %}
+          {% endif %}
+        </div>
+        <div>
+          {% if stop.departure or stop.actual_departure %}
+            <span>Partenza {{ stop.actual_departure|default:stop.departure }}</span>
+            {% if stop.departure and stop.actual_departure and stop.actual_departure != stop.departure %}
+              <small>Previsto {{ stop.departure }}</small>
+            {% endif %}
+          {% endif %}
+        </div>
+      {% endif %}
+    </li>
+  {% empty %}
+    <li>Non ci sono fermate disponibili per questa partenza.</li>
+  {% endfor %}
+</ol>

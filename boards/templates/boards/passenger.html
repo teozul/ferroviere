@@ -4,15 +4,17 @@
     <h1>Ricerca treno</h1>
     <p>Inserisci il numero del treno riportato sul biglietto per vedere le fermate e gli orari in tempo reale.</p>
   </header>
-  <section class="panel passenger-panel" aria-label="Ricerca treno">
-    <form method="get" action="{% url 'passenger' %}">
-      <label for="train-number">Numero del treno</label>
-      <div class="search">
-        <input id="train-number" name="train" value="{{ train_number|default:'' }}"
-               inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="2478" required>
-        <button type="submit">Cerca</button>
-      </div>
-    </form>
-    {% include "boards/trip.html" %}
-  </section>
+  <form class="panel search-panel" method="get" action="{% url 'passenger' %}">
+    <label for="train-number">Numero del treno</label>
+    <div class="search">
+      <input id="train-number" name="train" value="{{ train_number|default:'' }}"
+             inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="2478" required>
+      <button type="submit">Cerca</button>
+    </div>
+  </form>
+  {% if trip %}
+    <section class="panel lookup-results" aria-label="Risultati della ricerca">
+      {% include "boards/trip.html" %}
+    </section>
+  {% endif %}
 {% endblock %}

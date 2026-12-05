@@ -86,7 +86,8 @@ class BoardTests(SimpleTestCase):
                 with self.subTest(headers=headers):
                     response = self.client.get(url, headers=headers)
                     self.assertContains(response, 'aria-expanded="true">4155</a>')
-                    self.assertContains(response, "<li>ROMA TERMINI (18:38)</li>", html=True)
+                    self.assertContains(response, "<strong>ROMA TERMINI</strong>", html=True)
+                    self.assertContains(response, "Orario 18:38")
                     self.assertContains(response, "I dati di ViaggiaTreno sono temporaneamente indisponibili.")
         expired = self.client.get("/?station=2385&mode=departures&train=1234")
         self.assertContains(expired, "Il treno 1234 non è più presente sul tabellone.")

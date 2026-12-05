@@ -57,10 +57,9 @@
                 <div class="train-details">
                   {% include "boards/trip.html" %}
                   {% if not trip.details and row.stops %}
-                    <p>Prossime fermate dal tabellone RFI</p>
-                    <ol>
-                      {% for stop in row.stops %}<li>{{ stop }}</li>{% endfor %}
-                    </ol>
+                    <h2>Prossime fermate</h2>
+                    <p class="muted">Dal tabellone RFI</p>
+                    {% include "boards/stops.html" with stops=row.stops only %}
                   {% elif not trip %}
                     <p>Il tabellone RFI non mostra le fermate di questo treno.</p>
                   {% endif %}
