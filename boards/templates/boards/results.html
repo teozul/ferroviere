@@ -1,4 +1,4 @@
-<div class="panels" hx-boost="true" hx-push-url="false">
+<div class="panels" hx-boost="true" hx-push-url="true">
   <section class="panel" aria-labelledby="stations-heading">
     <h2 id="stations-heading">Stations</h2>
     {% if search_error %}
@@ -34,14 +34,25 @@
       {% else %}
         {% if board.updated %}<p class="muted">Last updated {{ board.updated }}</p>{% endif %}
         {% for message in board.messages %}<p class="notice">{{ message }}</p>{% endfor %}
+        {% if missing_train %}
+          <p class="notice">Train {{ missing_train }} is no longer listed on this live board.</p>
+        {% endif %}
         <ul class="trains">
           {% for row in board.rows %}
             <li class="train">
               <strong class="time">{{ row.time }}</strong>
               <div>
-                {% if row.number %}
-                  <details class="train-details">
-                    <summary><strong>{{ row.operator }} {{ row.category }} {{ row.number }}</strong></summary>
+                <strong>
+                  {{ row.operator }} {{ row.category }}
+                  {% if row.number %}
+                    <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode={{ mode }}{% if row != selected_train %}&amp;train={{ row.number|urlencode }}{% endif %}"
+                       aria-expanded="{% if row == selected_train %}true{% else %}false{% endif %}">{{ row.number }}</a>
+                  {% endif %}
+                </strong>
+                <div>{% if mode == "arrivals" %}From{% else %}To{% endif %} {{ row.location }}</div>
+                {% if row.notes %}<small>{{ row.notes }}</small>{% endif %}
+                {% if row == selected_train %}
+                  <div class="train-details">
                     {% if row.stops %}
                       <p>Upcoming stops</p>
                       <ol>
@@ -53,12 +64,8 @@
                         <a hx-boost="false" href="https://www.viaggiatreno.it/vt_pax_internet/mobile?lang=IT">Look up {{ row.number }} on ViaggiaTreno</a>
                       {% endif %}
                     {% endif %}
-                  </details>
-                {% else %}
-                  <strong>{{ row.operator }} {{ row.category }}</strong>
+                  </div>
                 {% endif %}
-                <div>{% if mode == "arrivals" %}From{% else %}To{% endif %} {{ row.location }}</div>
-                {% if row.notes %}<small>{{ row.notes }}</small>{% endif %}
               </div>
               <div>Platform {{ row.platform|default:"TBD" }}<br><small>{{ row.delay }}</small></div>
             </li>

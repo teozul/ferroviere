@@ -16,10 +16,13 @@ def home(request):
     query = request.GET.get("q", "").strip()[:100]
     station_id = request.GET.get("station", "")
     mode = request.GET.get("mode", "departures")
+    train_number = request.GET.get("train", "")
     if mode not in ("arrivals", "departures") or (
         station_id and not re.fullmatch(r"[0-9]{1,12}", station_id)
     ):
         return HttpResponseBadRequest("Invalid station or board type.")
+    if train_number and (not station_id or len(train_number) > 40):
+        return HttpResponseBadRequest("Invalid train selection.")
 
     context = {"query": query, "station_id": station_id, "mode": mode}
     if query:
@@ -30,7 +33,14 @@ def home(request):
 
     if station_id:
         try:
-            context["board"] = rfi.get_board(station_id, mode)
+            board = rfi.get_board(station_id, mode)
+            context["board"] = board
+            if train_number:
+                context["selected_train"] = next(
+                    (row for row in board["rows"] if row["number"] == train_number), None
+                )
+                if context["selected_train"] is None:
+                    context["missing_train"] = train_number
         except rfi.RfiUnavailable as error:
             context["board_error"] = str(error)
 
