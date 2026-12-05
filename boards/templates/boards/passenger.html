@@ -1,0 +1,20 @@
+{% extends "boards/base.html" %}
+{% block content %}
+  <header>
+    <h1>Find your train</h1>
+    <p>Use the train number on your ticket to check stops and live status on ViaggiaTreno.</p>
+  </header>
+  <section class="panel passenger-panel" aria-label="ViaggiaTreno search">
+    <form method="post" action="https://www.viaggiatreno.it/vt_pax_internet/mobile/numero">
+      <label for="train-number">Train number</label>
+      <div class="search">
+        <input id="train-number" name="numeroTreno" value="{{ train_number }}"
+               inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="2478" required>
+        <input type="hidden" name="tipoRicerca" value="numero">
+        <input type="hidden" name="lang" value="IT">
+        <button type="submit">Search on ViaggiaTreno</button>
+      </div>
+    </form>
+    <a href="https://www.viaggiatreno.it/vt_pax_internet/mobile?lang=IT">Open ViaggiaTreno’s search page</a>
+  </section>
+{% endblock %}

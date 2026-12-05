@@ -12,6 +12,12 @@
 </head>
 <body>
   <main>
+    {% url 'home' as board_url %}
+    {% url 'passenger' as passenger_url %}
+    <nav class="tabs site-nav" aria-label="Ferroviere">
+      <a href="{{ board_url }}"{% if request.path == board_url %} aria-current="page"{% endif %}>Station boards</a>
+      <a href="{{ passenger_url }}"{% if request.path == passenger_url %} aria-current="page"{% endif %}>Passenger lookup</a>
+    </nav>
     {% block content %}{% endblock %}
   </main>
 </body>

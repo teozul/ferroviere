@@ -61,7 +61,7 @@
                     {% else %}
                       <p>RFI hasn’t published stops for this service.</p>
                       {% if row.operator == "TRENITALIA" and row.category != "BUS" %}
-                        <a hx-boost="false" href="https://www.viaggiatreno.it/vt_pax_internet/mobile?lang=IT">Look up {{ row.number }} on ViaggiaTreno</a>
+                        <a hx-boost="false" href="{% url 'passenger' %}?train={{ row.number|urlencode }}">Look up {{ row.number }} on ViaggiaTreno</a>
                       {% endif %}
                     {% endif %}
                   </div>

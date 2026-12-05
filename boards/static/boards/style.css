@@ -27,6 +27,9 @@ a { color: #bae6fd; }
 .stations a { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-top: .5rem; }
 a:hover, a[aria-current] { border-color: #7dd3fc; background: #153249; }
 .tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.site-nav { margin-bottom: 1.5rem; }
+.passenger-panel { max-width: 35rem; }
+.passenger-panel .search { margin-bottom: .75rem; }
 .train { display: grid; grid-template-columns: auto 1fr auto; gap: .75rem; padding: .75rem 0; border-top: 1px solid #34465b; }
 .time { font-variant-numeric: tabular-nums; }
 .train-details p { margin: .4rem 0 0; }

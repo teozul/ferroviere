@@ -79,8 +79,20 @@ class BoardTests(SimpleTestCase):
 
         fallback = self.client.get("/?station=2385&mode=arrivals&train=20517")
         self.assertContains(fallback, "Look up 20517 on ViaggiaTreno")
+        self.assertContains(fallback, "/passenger/?train=20517")
         expired = self.client.get("/?station=2385&mode=departures&train=1234")
         self.assertContains(expired, "Train 1234 is no longer listed on this live board.")
+
+    @patch("boards.rfi.fetch_html")
+    def test_passenger_mode_prefills_the_viaggiatreno_search(self, fetch):
+        response = self.client.get("/passenger/", {"train": "2478"})
+        self.assertContains(response, 'href="/passenger/" aria-current="page"')
+        self.assertContains(response, 'method="post" action="https://www.viaggiatreno.it/vt_pax_internet/mobile/numero"')
+        self.assertContains(response, 'name="numeroTreno" value="2478"')
+        self.assertContains(response, 'name="tipoRicerca" value="numero"')
+        invalid = self.client.get("/passenger/", {"train": "VE722"})
+        self.assertContains(invalid, 'name="numeroTreno" value=""')
+        fetch.assert_not_called()
 
     @patch("boards.rfi.urlopen", side_effect=TimeoutError)
     def test_outage_message_and_retry(self, _):

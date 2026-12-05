@@ -49,5 +49,15 @@ def home(request):
 
 
 @require_safe
+def passenger(request):
+    train_number = request.GET.get("train", "")
+    return render(
+        request,
+        "boards/passenger.html",
+        {"train_number": train_number if re.fullmatch(r"[0-9]{1,6}", train_number) else ""},
+    )
+
+
+@require_safe
 def health(request):
     return HttpResponse("ok", content_type="text/plain")
