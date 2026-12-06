@@ -37,7 +37,7 @@
         {% if missing_train %}
           <p class="notice">Il treno {{ missing_train }} non è più presente sul tabellone.</p>
         {% endif %}
-        <ul class="trains">
+        <ul class="trains board-trains">
           {% for row in board.rows %}
             <li class="train">
               <strong class="time">{{ row.time }}</strong>

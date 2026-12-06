@@ -43,11 +43,24 @@ class BoardTests(SimpleTestCase):
     def test_navigation_and_search_forms_are_in_italian(self):
         board = self.client.get("/")
         self.assertContains(board, '<html lang="it">')
-        self.assertContains(board, "Tabelloni")
         self.assertContains(board, "Cerca una stazione")
         lookup = self.client.get("/passenger/")
-        self.assertContains(lookup, '<h1>Ricerca treno</h1>', html=True)
+        self.assertContains(lookup, "<title>Ferroviere · Ricerca treno</title>", html=True)
         self.assertContains(lookup, '<label for="train-number">Numero del treno</label>', html=True)
+        for response, description in (
+            (board, "Arrivi e partenze in tempo reale"),
+            (lookup, "Inserisci il numero del treno"),
+        ):
+            content = BeautifulSoup(response.content, "html.parser")
+            title = content.find("h1", string="Ferroviere")
+            self.assertIsNotNone(title)
+            navigation = title.find_next("nav")
+            self.assertIsNotNone(navigation)
+            self.assertEqual(
+                [link.get_text(strip=True) for link in navigation.select("a")],
+                ["Tabellone", "Cerca treno"],
+            )
+            self.assertIn(description, navigation.find_next("p").get_text())
 
     def setUp(self):
         cache.clear()

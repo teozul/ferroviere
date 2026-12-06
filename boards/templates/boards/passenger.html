@@ -1,9 +1,9 @@
 {% extends "boards/base.html" %}
+{% block title %}Ferroviere · Ricerca treno{% endblock %}
+{% block description %}
+  <p>Inserisci il numero del treno riportato sul biglietto per vedere le fermate e gli orari in tempo reale.</p>
+{% endblock %}
 {% block content %}
-  <header>
-    <h1>Ricerca treno</h1>
-    <p>Inserisci il numero del treno riportato sul biglietto per vedere le fermate e gli orari in tempo reale.</p>
-  </header>
   <form class="panel search-panel" method="get" action="{% url 'passenger' %}">
     <label for="train-number">Numero del treno</label>
     <div class="search">

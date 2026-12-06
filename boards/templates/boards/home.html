@@ -1,9 +1,8 @@
 {% extends "boards/base.html" %}
+{% block description %}
+  <p>Arrivi e partenze in tempo reale nelle stazioni italiane</p>
+{% endblock %}
 {% block content %}
-  <header>
-    <h1>Ferroviere</h1>
-    <p>Arrivi e partenze in tempo reale nelle stazioni italiane</p>
-  </header>
   <div id="board-app" hx-sync="#board-app:replace" hx-target="#results" hx-indicator="#loading">
     <form class="panel search-panel" action="{% url 'home' %}" method="get" hx-get="{% url 'home' %}" hx-replace-url="true">
       <label for="station-search">Cerca una stazione</label>
