@@ -101,6 +101,7 @@ a:hover, a[aria-current] { border-color: var(--accent); background: var(--select
 .theme-switch input:checked + label { border-color: var(--accent); background: var(--selected); color: var(--link); }
 .theme-switch input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -3px; }
 .board-trains { display: grid; gap: .625rem; }
+.train, #selected-train { scroll-margin-top: .75rem; }
 .train {
   display: grid;
   grid-template-columns: 3.25rem minmax(0, 1fr) minmax(6rem, auto);

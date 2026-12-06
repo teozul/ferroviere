@@ -35,27 +35,27 @@
         {% if board.updated %}<p class="muted">Ultimo aggiornamento {{ board.updated }}</p>{% endif %}
         {% for message in board.messages %}<p class="notice">{{ message }}</p>{% endfor %}
         {% if missing_train %}
-          <p class="notice">Il treno {{ missing_train }} non è più presente sul tabellone.</p>
+          <p id="selected-train" class="notice">Il treno {{ missing_train }} non è più presente sul tabellone.</p>
         {% endif %}
         <ul class="trains board-trains">
           {% for row in board.rows %}
-            <li class="train">
+            <li class="train" id="{% if forloop.counter == selected_train_position %}selected-train{% else %}train-{{ row.number|slugify }}-{{ forloop.counter }}{% endif %}">
               <strong class="time">{{ row.time }}</strong>
               <div>
                 <strong>
                   {{ row.operator }} {{ row.category }}
                   {% if row.number %}
-                    <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode={{ mode }}{% if row != selected_train %}&amp;train={{ row.number|urlencode }}{% endif %}"
-                       aria-expanded="{% if row == selected_train %}true{% else %}false{% endif %}">{{ row.number }}</a>
+                    <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode={{ mode }}{% if forloop.counter == selected_train_position %}#train-{{ row.number|slugify }}-{{ forloop.counter }}{% else %}&amp;train={{ row.number|urlencode }}#selected-train{% endif %}"
+                       aria-expanded="{% if forloop.counter == selected_train_position %}true{% else %}false{% endif %}">{{ row.number }}</a>
                   {% endif %}
                 </strong>
                 <div>{% if mode == "arrivals" %}Da{% else %}Per{% endif %} {{ row.location }}</div>
                 {% if row.notes %}<small>{{ row.notes }}</small>{% endif %}
               </div>
               <div class="train-platform">Binario {{ row.platform|default:"da definire" }}<br><small>{{ row.delay }}</small></div>
-              {% if row == selected_train %}
+              {% if forloop.counter == selected_train_position %}
                 <div class="train-details">
-                  {% include "boards/trip.html" %}
+                  {% include "boards/trip.html" with trip_fragment="#selected-train" %}
                   {% if not trip.details and row.stops %}
                     <h2>Prossime fermate</h2>
                     <p class="muted">Dal tabellone RFI</p>

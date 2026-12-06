@@ -38,16 +38,22 @@ def home(request):
             context["board"] = board
             if train_number:
                 selected_train = next(
-                    (row for row in board["rows"] if row["number"] == train_number), None
+                    (
+                        (position, row)
+                        for position, row in enumerate(board["rows"], start=1)
+                        if row["number"] == train_number
+                    ),
+                    None,
                 )
-                context["selected_train"] = selected_train
                 if selected_train is None:
                     context["missing_train"] = train_number
-                elif viaggiatreno.supports_board_train(selected_train):
-                    context["trip"] = lookup_trip(request, train_number)
-                    context["trip_url"] = "?" + urlencode(
-                        {"q": query, "station": station_id, "mode": mode}
-                    ) + "&"
+                else:
+                    context["selected_train_position"], row = selected_train
+                    if viaggiatreno.supports_board_train(row):
+                        context["trip"] = lookup_trip(request, train_number)
+                        context["trip_url"] = "?" + urlencode(
+                            {"q": query, "station": station_id, "mode": mode}
+                        ) + "&"
         except rfi.RfiUnavailable as error:
             context["board_error"] = str(error)
 

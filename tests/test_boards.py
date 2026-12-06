@@ -2,6 +2,7 @@ import json
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 from django.core.cache import cache
@@ -206,6 +207,10 @@ class BoardTests(SimpleTestCase):
         with patch("boards.viaggiatreno.urlopen", return_value=BytesIO(b'{"fermate": [{"stazione": "ORTE"}]}')):
             selected = self.client.get("/" + links[1])
         self.assertContains(selected, "<strong>ORTE</strong>", html=True)
+        destination = BeautifulSoup(selected.content, "html.parser")
+        selected_card = destination.find(id=urlsplit(links[1]).fragment)
+        self.assertIsNotNone(selected_card)
+        self.assertIn("ORTE", selected_card.get_text())
 
     def test_provider_failure_stays_on_ferroviere(self):
         with patch("urllib.request.OpenerDirector.open", side_effect=TimeoutError):
