@@ -7,7 +7,7 @@
   {% elif trip.details.delay > 0 %}
     <p>{{ trip.details.delay }} min di ritardo</p>
   {% endif %}
-  {% include "boards/stops.html" with stops=trip.details.stops only %}
+  {% include "ferroviere/stops.html" with stops=trip.details.stops only %}
 {% elif trip.departures %}
   <h2>Scegli una partenza</h2>
   <p>Ci sono più corse per il treno {{ trip.number }}. Scegli la stazione di origine e la data riportate sul biglietto.</p>
