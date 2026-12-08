@@ -52,7 +52,7 @@
                 <div>{% if mode == "arrivals" %}Da{% else %}Per{% endif %} {{ row.location }}</div>
                 {% if row.notes %}<small>{{ row.notes }}</small>{% endif %}
               </div>
-              <div class="train-platform">Binario {{ row.platform|default:"da definire" }}<br><small>{{ row.delay }}</small></div>
+              <div class="train-platform">Binario {{ row.platform|default:"da definire" }}<br><small>{% if row.delay_minutes %}+{{ row.delay_minutes }} min{% elif row.on_time %}In orario{% else %}{{ row.delay_note|default:"Ritardo non disponibile" }}{% endif %}</small></div>
               {% if forloop.counter == selected_train_position %}
                 <div class="train-details">
                   {% include "boards/trip.html" with trip_fragment="#selected-train" %}
