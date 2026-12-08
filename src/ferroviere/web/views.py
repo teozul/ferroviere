@@ -7,8 +7,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 from django.views.decorators.vary import vary_on_headers
 
-from ferroviere.providers.rfi import RfiResponseError, RfiUnavailable
-from ferroviere.services import station_boards, trips
+from ..providers.rfi import RfiResponseError, RfiUnavailable
+from ..services import station_boards, trips
 
 RFI_UNAVAILABLE = "I dati di RFI sono temporaneamente indisponibili. Riprova."
 TRIP_ERROR_MESSAGES = {

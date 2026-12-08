@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import health, home, passenger
+from .web.views import health, home, passenger
 
 urlpatterns = [
     path("", home, name="home"),
