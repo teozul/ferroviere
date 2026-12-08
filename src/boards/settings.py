@@ -1,13 +1,14 @@
 import os
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
 RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
 DEBUG = not RENDER_HOST and os.environ.get("DEBUG") == "1"
 SECRET_KEY = (
     os.environ["SECRET_KEY"]
     if RENDER_HOST
-    else os.environ.get("SECRET_KEY", "local-development-key-not-for-production")
+    else os.environ.get(
+        "SECRET_KEY", "local-development-key-not-for-production"
+    )
 )
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 if RENDER_HOST:
@@ -26,11 +27,16 @@ TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "APP_DIRS": True,
-        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request"
+            ]
+        },
     },
 ]
 STATIC_URL = "/static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# Collect assets into the checkout from which Gunicorn starts.
+STATIC_ROOT = Path.cwd() / "staticfiles"
 WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
 LANGUAGE_CODE = "it"
 TIME_ZONE = "Europe/Rome"

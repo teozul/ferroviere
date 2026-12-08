@@ -21,7 +21,9 @@ def home(request):
     if mode not in ("arrivals", "departures") or (
         station_id and not re.fullmatch(r"[0-9]{1,12}", station_id)
     ):
-        return HttpResponseBadRequest("Stazione o tipo di tabellone non valido.")
+        return HttpResponseBadRequest(
+            "Stazione o tipo di tabellone non valido."
+        )
     if train_number and (not station_id or len(train_number) > 40):
         return HttpResponseBadRequest("Selezione del treno non valida.")
 
@@ -51,13 +53,25 @@ def home(request):
                     context["selected_train_position"], row = selected_train
                     if viaggiatreno.supports_board_train(row):
                         context["trip"] = lookup_trip(request, train_number)
-                        context["trip_url"] = "?" + urlencode(
-                            {"q": query, "station": station_id, "mode": mode}
-                        ) + "&"
+                        context["trip_url"] = (
+                            "?"
+                            + urlencode(
+                                {
+                                    "q": query,
+                                    "station": station_id,
+                                    "mode": mode,
+                                }
+                            )
+                            + "&"
+                        )
         except rfi.RfiUnavailable as error:
             context["board_error"] = str(error)
 
-    template = "boards/results.html" if request.headers.get("HX-Request") == "true" else "boards/home.html"
+    template = (
+        "boards/results.html"
+        if request.headers.get("HX-Request") == "true"
+        else "boards/home.html"
+    )
     return render(request, template, context)
 
 
@@ -76,10 +90,19 @@ def lookup_trip(request, train_number):
 
         details = viaggiatreno.train_details(train_number, origin, departure)
         if details is None:
-            return {"error": "I dettagli in tempo reale di questa partenza non sono disponibili."}
+            return {
+                "error": (
+                    "I dettagli in tempo reale di questa partenza "
+                    "non sono disponibili."
+                )
+            }
         return {"details": details, "number": train_number}
-    except (OSError, ValueError):
-        return {"error": "I dati di ViaggiaTreno sono temporaneamente indisponibili."}
+    except OSError, ValueError:
+        return {
+            "error": (
+                "I dati di ViaggiaTreno sono temporaneamente indisponibili."
+            )
+        }
 
 
 @require_safe
@@ -90,7 +113,12 @@ def passenger(request):
     if viaggiatreno.valid_train_number(train_number):
         context["trip"] = lookup_trip(request, train_number)
     elif train_number:
-        context["trip"] = {"error": "Inserisci il numero del treno riportato sul biglietto usando solo cifre."}
+        context["trip"] = {
+            "error": (
+                "Inserisci il numero del treno riportato sul biglietto "
+                "usando solo cifre."
+            )
+        }
     return render(request, "boards/passenger.html", context)
 
 

@@ -3,5 +3,8 @@ __pycache__/
 *.pyc
 staticfiles/
 .ruff_cache/
+build/
+dist/
+*.egg-info/
 .DS_Store
 .idea

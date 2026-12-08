@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ferroviere"
+version = "0.1.0"
+description = "Live arrival and departure boards for Italian railway stations."
+readme = "readme.md"
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = [
+    "beautifulsoup4==4.14.3",
+    "Django==5.2.20",
+    "gunicorn==27.0.1",
+    "whitenoise==6.12.0",
+]
+
+[project.optional-dependencies]
+dev = ["ruff==0.17.6"]
+
+[project.urls]
+Homepage = "https://ferroviere.onrender.com/"
+Source = "https://github.com/teozul/ferroviere"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+boards = ["templates/**/*.html", "static/**/*"]
+
+[tool.ruff]
+line-length = 79
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

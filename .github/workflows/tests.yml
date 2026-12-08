@@ -18,8 +18,13 @@ jobs:
         with:
           python-version-file: .python-version
           cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install '.[dev]'
+      - name: Check Python style
+        run: |
+          python -m ruff check
+          python -m ruff format --check
       - name: Check Django configuration
         run: python manage.py check
       - name: Run tests

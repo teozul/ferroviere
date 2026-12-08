@@ -41,16 +41,22 @@ Use Python 3.14.
 ```sh
 python3.14 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -e '.[dev]'
 DEBUG=1 python manage.py runserver
 ```
 
 Open [the local app](http://127.0.0.1:8000/) and search for a station such as Roma Tiburtina. The Search button and board links also work with JavaScript disabled.
 
 ```sh
+python -m ruff check
+python -m ruff format --check
 python manage.py check
 python manage.py test
 ```
+
+The Django application, templates, and static assets live in `src/boards/`.
+The test suite and fixtures live in `tests/`. Project metadata, dependencies,
+and Python style settings are defined in `pyproject.toml`.
 
 ## Render deployment
 

@@ -8,8 +8,12 @@ from zoneinfo import ZoneInfo
 API_URL = "https://www.viaggiatreno.it/infomobilita/resteasy/viaggiatreno"
 ROME = ZoneInfo("Europe/Rome")
 TRENITALIA_BRANDS = {
-    "TRENITALIA", "FRECCIAROSSA", "FRECCIARGENTO", "FRECCIABIANCA",
-    "INTERCITY", "INTERCITY NOTTE",
+    "TRENITALIA",
+    "FRECCIAROSSA",
+    "FRECCIARGENTO",
+    "FRECCIABIANCA",
+    "INTERCITY",
+    "INTERCITY NOTTE",
 }
 
 
@@ -26,7 +30,10 @@ def supports_board_train(train):
 
 
 def valid_run(origin, departure):
-    return bool(re.fullmatch(r"S[0-9]{5}", origin) and re.fullmatch(r"[0-9]{13}", departure))
+    return bool(
+        re.fullmatch(r"S[0-9]{5}", origin)
+        and re.fullmatch(r"[0-9]{13}", departure)
+    )
 
 
 def fetch(path):
@@ -43,9 +50,13 @@ def find_runs(number):
     runs = {}
     for line in data.splitlines():
         label, _, key = line.partition("|")
-        match = re.fullmatch(r"([0-9]{1,6})-(S[0-9]{5})-([0-9]{13})", key.strip())
+        match = re.fullmatch(
+            r"([0-9]{1,6})-(S[0-9]{5})-([0-9]{13})", key.strip()
+        )
         if match and int(match[1]) == int(number):
-            query = urlencode({"train": match[1], "origin": match[2], "departure": match[3]})
+            query = urlencode(
+                {"train": match[1], "origin": match[2], "departure": match[3]}
+            )
             runs[query] = label.strip() or match[1]
     if data and not runs:
         raise ValueError("Unexpected ViaggiaTreno search response.")
@@ -53,8 +64,14 @@ def find_runs(number):
 
 
 def clock_time(timestamp):
-    if isinstance(timestamp, int) and not isinstance(timestamp, bool) and 0 < timestamp < 10**13:
-        return datetime.fromtimestamp(timestamp / 1000, tz=ROME).strftime("%H:%M")
+    if (
+        isinstance(timestamp, int)
+        and not isinstance(timestamp, bool)
+        and 0 < timestamp < 10**13
+    ):
+        return datetime.fromtimestamp(timestamp / 1000, tz=ROME).strftime(
+            "%H:%M"
+        )
     return ""
 
 
@@ -64,7 +81,9 @@ def train_details(number, origin, departure):
         return None
 
     details = json.loads(data)
-    if not isinstance(details, dict) or not isinstance(details.get("fermate"), list):
+    if not isinstance(details, dict) or not isinstance(
+        details.get("fermate"), list
+    ):
         raise ValueError("Unexpected ViaggiaTreno detail response.")
 
     return {
