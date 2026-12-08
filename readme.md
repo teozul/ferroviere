@@ -2,10 +2,10 @@
 
 ## The idea
 
-One day I was at the Roma Tiburtina train station, it wasn't a new station because lately I've been doing a lot of work trips to Rome for WSF Odds. I arrived slightly late, glanced at main billboard to get the correct platform for my train. I walked to platform 6, went down the escalator and stood there, at the platform. I noticed the train was late, you never know with Trenitalia, but nothing was appearing in the platform screens, so I double checked the app whith my train number and the platform was missing on the app.
-My heart jumped, I run up the escalator and went straight to the main billboard: the train was there, at platform 12. I rushed to platform 12, down the escalator (a total run of 200 m with an hold bag) and the train arrived in that split second.
+One day I was at the Roma Tiburtina train station. It wasn't a new station to me because I'd been doing a lot of work trips to Rome for WSF Odds lately. I arrived slightly late and glanced at the main departure board to get the correct platform for my train. I walked to platform 6, went down the escalator and stood there on the platform. I noticed the train was late (you never know with Trenitalia), but nothing was appearing on the platform screens, so I double-checked the app with my train number. The platform was missing from the app.
+My heart jumped. I ran up the escalator and went straight to the main departure board. The train was there, at platform 12. I rushed to platform 12, down the escalator (a total run of 200 m with a hold bag), and the train arrived in that split second.
 
-Aboard the train, while I was recovering, something struck me: the train does not know the platform, the station manager decides it on the fly.
+Aboard the train, while I was recovering, something struck me. The train does not know the platform. The station manager decides it on the fly.
 
 ## The app
 
