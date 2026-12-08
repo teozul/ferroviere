@@ -2,18 +2,18 @@
   <p class="error">{{ trip.error }}</p>
 {% elif trip.details %}
   <h2>Fermate del treno {{ trip.number }}</h2>
-  {% if trip.details.status %}
-    <p>{{ trip.details.status }}</p>
+  {% if trip.details.cancelled %}
+    <p>Soppresso</p>
   {% elif trip.details.delay > 0 %}
     <p>{{ trip.details.delay }} min di ritardo</p>
   {% endif %}
-  {% include "boards/stops.html" with stops=trip.details.stops only %}
-{% elif trip.runs %}
+  {% include "ferroviere/stops.html" with stops=trip.details.stops only %}
+{% elif trip.departures %}
   <h2>Scegli una partenza</h2>
   <p>Ci sono più corse per il treno {{ trip.number }}. Scegli la stazione di origine e la data riportate sul biglietto.</p>
   <ul class="stations">
-    {% for query, label in trip.runs.items %}
-      <li><a href="{{ trip_url }}{{ query }}{{ trip_fragment }}">{{ label }}</a></li>
+    {% for departure in trip.departures %}
+      <li><a href="{{ trip_url }}train={{ departure.number }}&amp;origin={{ departure.origin }}&amp;departure={{ departure.timestamp }}{{ trip_fragment }}">{{ departure.label }}</a></li>
     {% endfor %}
   </ul>
 {% elif trip.number %}

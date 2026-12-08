@@ -1,26 +1,18 @@
 import re
-import unicodedata
 from dataclasses import dataclass
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from bs4 import BeautifulSoup
-from django.core.cache import cache
 
 BASE_URL = "https://iechub.rfi.it/ArriviPartenze/"
-STATION_CONNECTORS = {
-    "DI",
-    "DA",
-    "DEL",
-    "DELL",
-    "DELLA",
-    "DEI",
-    "DEGLI",
-    "DELLE",
-}
 
 
 class RfiUnavailable(Exception):
+    pass
+
+
+class RfiResponseError(RfiUnavailable):
     pass
 
 
@@ -28,7 +20,6 @@ class RfiUnavailable(Exception):
 class Station:
     id: str
     name: str
-    search_name: str
 
 
 def fetch_html(url):
@@ -36,17 +27,7 @@ def fetch_html(url):
         with urlopen(url, timeout=5) as response:
             return BeautifulSoup(response.read(), "html.parser")
     except (OSError, ValueError) as error:
-        raise RfiUnavailable(
-            "I dati di RFI sono temporaneamente indisponibili. Riprova."
-        ) from error
-
-
-def normalize(value):
-    decomposed = unicodedata.normalize("NFD", value)
-    unaccented = "".join(
-        char for char in decomposed if not unicodedata.combining(char)
-    )
-    return re.sub(r"[^A-Z0-9]+", " ", unaccented.upper()).strip()
+        raise RfiUnavailable("Could not fetch RFI data.") from error
 
 
 def node_text(node):
@@ -54,64 +35,16 @@ def node_text(node):
 
 
 def get_stations():
-    stations = cache.get("rfi-stations")
-    if stations is not None:
-        return stations
-
     document = fetch_html(BASE_URL)
     stations = []
     for option in document.select("#ElencoLocalita option[value]"):
         station_id = option["value"].strip()
         name = node_text(option)
         if re.fullmatch(r"[0-9]{1,12}", station_id) and name:
-            stations.append(Station(station_id, name, normalize(name)))
+            stations.append(Station(station_id, name))
     if not stations:
-        raise RfiUnavailable(
-            "Impossibile leggere l’elenco delle stazioni RFI."
-        )
-    cache.set("rfi-stations", stations, timeout=3600)
+        raise RfiResponseError("Could not read the RFI station list.")
     return stations
-
-
-def search_stations(query):
-    term = normalize(query)
-    if not term:
-        return []
-
-    words = term.split()
-    tokens = [
-        word for word in words if word not in STATION_CONNECTORS
-    ] or words
-    matches = []
-    for station in get_stations():
-        name = station.search_name
-        if term in (station.id, name):
-            score = (0, 0)
-        elif name.startswith(term):
-            score = (1, 0)
-        elif all(token in name for token in tokens):
-            name_words = name.split()
-            suffix_lengths = [
-                min(
-                    (
-                        len(word) - len(token)
-                        for word in name_words
-                        if word.startswith(token)
-                    ),
-                    default=None,
-                )
-                for token in tokens
-            ]
-            score = (
-                (3, 0) if None in suffix_lengths else (2, sum(suffix_lengths))
-            )
-        else:
-            continue
-        matches.append((score, station))
-    matches.sort(
-        key=lambda match: (match[0], match[1].search_name, match[1].id)
-    )
-    return [station for _, station in matches[:8]]
 
 
 def get_board(station_id, mode):
@@ -127,7 +60,7 @@ def get_board(station_id, mode):
         re.I,
     )
     if not station:
-        raise RfiUnavailable("Impossibile leggere il tabellone RFI.")
+        raise RfiResponseError("Could not read the RFI station board.")
 
     updated = re.search(
         r"aggiornato il\s+(\d{2}/\d{2}/\d{4})"
@@ -168,10 +101,6 @@ def parse_row(row):
 
     delay_text = node_text(delay)
     delay_label = delay.get("aria-label", "").strip() if delay else ""
-    if delay_text:
-        delay_label = f"+{delay_text} min"
-    elif delay_label.strip('"').casefold() == "nessuno":
-        delay_label = "In orario"
 
     stops = []
     notes = node_text(details) if popup is None else ""
@@ -216,7 +145,9 @@ def parse_row(row):
         "time": node_text(row.select_one("[id=ROrario]")),
         "platform": node_text(row.select_one("[id=RBinario] div"))
         or node_text(row.select_one("[id=RBinario]")),
-        "delay": delay_label or "Ritardo non disponibile",
+        "delay_minutes": delay_text,
+        "on_time": delay_label.strip('"').casefold() == "nessuno",
+        "delay_note": delay_label,
         "stops": stops,
         "notes": notes if notes.strip('"').casefold() != "nessuna" else "",
     }

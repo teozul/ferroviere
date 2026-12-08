@@ -28,7 +28,7 @@ where = ["src"]
 namespaces = false
 
 [tool.setuptools.package-data]
-boards = ["templates/**/*.html", "static/**/*"]
+"ferroviere.web" = ["templates/**/*.html", "static/**/*"]
 
 [tool.ruff]
 line-length = 79

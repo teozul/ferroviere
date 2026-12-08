@@ -14,15 +14,15 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 if RENDER_HOST:
     ALLOWED_HOSTS.append(RENDER_HOST)
 
-INSTALLED_APPS = ["django.contrib.staticfiles", "boards"]
+INSTALLED_APPS = ["django.contrib.staticfiles", "ferroviere.web"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
-ROOT_URLCONF = "boards.urls"
-WSGI_APPLICATION = "boards.wsgi.application"
+ROOT_URLCONF = "ferroviere.urls"
+WSGI_APPLICATION = "ferroviere.wsgi.application"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",

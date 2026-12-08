@@ -54,9 +54,15 @@ python manage.py check
 python manage.py test
 ```
 
-The Django application, templates, and static assets live in `src/boards/`.
-The test suite and fixtures live in `tests/`. Project metadata, dependencies,
-and Python style settings are defined in `pyproject.toml`.
+The Django project lives in `src/ferroviere/`.
+
+- `web/` handles HTTP requests, shareable URLs, templates, and static assets.
+- `services/` handles station search, board selection, and trip lookup.
+- `providers/` fetches and parses data from RFI and ViaggiaTreno.
+- `tests/` at the repository root contains the test suite and fixtures.
+
+Project metadata, dependencies, and Python style settings are defined in
+`pyproject.toml`.
 
 ## Render deployment
 
