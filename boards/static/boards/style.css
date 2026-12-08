@@ -41,10 +41,18 @@
 }
 
 body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at top, var(--glow), transparent 35rem); }
-main {
+main, .site-footer {
   width: min(112rem, calc(100% - 2 * var(--gutter)));
   margin: auto;
-  padding: var(--section-gap) 0 calc(2 * var(--section-gap));
+}
+main { padding: var(--section-gap) 0; }
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  padding: 1rem 0 var(--section-gap);
+  border-top: 1px solid var(--border);
+  font-size: .9375rem;
 }
 h1, h2, p { margin: 0 0 .75rem; }
 h1 { font-size: clamp(2.5rem, 7vw, 4rem); line-height: 1; letter-spacing: -.05em; }

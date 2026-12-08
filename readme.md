@@ -1,13 +1,35 @@
 # Ferroviere
 
+Live arrivals, departures, and train stops for Italian railway stations.
+
+**[Open Ferroviere](https://ferroviere.onrender.com/)** · [MIT license](LICENSE)
+
+[![Django tests](https://github.com/teozul/ferroviere/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/teozul/ferroviere/actions/workflows/tests.yml)
+
+<table>
+  <tr>
+    <th>Station board</th>
+    <th>Train lookup on mobile</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/screenshots/station-board.png"><img src="docs/screenshots/station-board.png" alt="Roma Tiburtina departure board with departure times, platforms, and delays" width="600"></a></td>
+    <td valign="top"><a href="docs/screenshots/train-lookup.png"><img src="docs/screenshots/train-lookup.png" alt="Mobile train lookup showing the train’s stops and times" width="220"></a></td>
+  </tr>
+</table>
+
+- **Tabellone** searches by station name and shows live arrivals, departures, platforms, and delays.
+- **Cerca treno** finds a train by number and shows its stops with scheduled and actual times when available.
+- **Day and night themes** work across both views. On iPhone, you can add Ferroviere to the Home Screen from Safari.
+
 ## The idea
 One day I was at the Roma Tiburtina train station, it wasn't a new station because lately I've been doing a lot of work trips to Rome for WSF Odds. I arrived slightly late, glanced at main billboard to get the correct platform for my train. I walked to platform 6, went down the escalator and stood there, at the platform. I noticed the train was late, you never know with Trenitalia, but nothing was appearing in the platform screens, so I double checked the app whith my train number and the platform was missing on the app. 
 My heart jumped, I run up the escalator and went straight to the main billboard: the train was there, at platform 12. I rushed to platform 12, down the escalator (a total run of 200 m with an hold bag) and the train arrived in that split second. 
 
 Aboard the train, while I was recovering, something struck me: the train does not know the platform, the station manager decides it on the fly.
 
-## What does it do
-Live arrival and departure boards for Italian railway stations. Django fetches the public RFI station directory and monitors, and HTMX swaps the rendered search and board results. The station directory is cached in memory for an hour. Board data is fetched on demand.
+## How it works
+
+Django reads station boards from RFI and train details from ViaggiaTreno. HTMX updates the search results and opens train stops inline. The RFI station directory is cached in memory for an hour. Live data is fetched on demand.
 
 ## Local development
 
@@ -37,6 +59,6 @@ The build runs the Django tests and collects static assets. Render checks `/heal
 
 ## Install on iPhone
 
-Open the deployed site in Safari. From the Share menu, choose **Add to Home Screen**, turn on **Open as Web App**, and tap **Add**. Launch Ferroviere from its Home Screen icon. Live station boards and train lookup require an internet connection.
+Open [Ferroviere](https://ferroviere.onrender.com/) in Safari. From the Share menu, choose **Add to Home Screen**, turn on **Open as Web App**, and tap **Add**. Launch Ferroviere from its Home Screen icon. Live station boards and train lookup require an internet connection.
 
 [Apple's Safari installation guide](https://support.apple.com/en-lamr/guide/iphone/iphea86e5236/ios)
