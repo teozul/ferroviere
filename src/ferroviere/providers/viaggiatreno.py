@@ -1,39 +1,24 @@
 import json
 import re
+from dataclasses import dataclass
 from datetime import datetime
-from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 API_URL = "https://www.viaggiatreno.it/infomobilita/resteasy/viaggiatreno"
 ROME = ZoneInfo("Europe/Rome")
-TRENITALIA_BRANDS = {
-    "TRENITALIA",
-    "FRECCIAROSSA",
-    "FRECCIARGENTO",
-    "FRECCIABIANCA",
-    "INTERCITY",
-    "INTERCITY NOTTE",
-}
 
 
-def valid_train_number(number):
-    return bool(re.fullmatch(r"[0-9]{1,6}", number))
+class ViaggiaTrenoUnavailable(Exception):
+    pass
 
 
-def supports_board_train(train):
-    return (
-        train["operator"].upper() in TRENITALIA_BRANDS
-        and train["category"].upper() != "BUS"
-        and valid_train_number(train["number"])
-    )
-
-
-def valid_run(origin, departure):
-    return bool(
-        re.fullmatch(r"S[0-9]{5}", origin)
-        and re.fullmatch(r"[0-9]{13}", departure)
-    )
+@dataclass(frozen=True)
+class Departure:
+    number: str
+    origin: str
+    timestamp: str
+    label: str
 
 
 def fetch(path):
@@ -41,26 +26,29 @@ def fetch(path):
         f"{API_URL}/{path}",
         headers={"User-Agent": "Mozilla/5.0 (compatible; Ferroviere/1.0)"},
     )
-    with urlopen(request, timeout=5) as response:
-        return response.read().decode("utf-8").strip()
+    try:
+        with urlopen(request, timeout=5) as response:
+            return response.read().decode("utf-8").strip()
+    except (OSError, ValueError) as error:
+        raise ViaggiaTrenoUnavailable(
+            "Could not fetch ViaggiaTreno data."
+        ) from error
 
 
-def find_runs(number):
+def find_departures(number: str) -> tuple[Departure, ...]:
     data = fetch(f"cercaNumeroTrenoTrenoAutocomplete/{number}")
-    runs = {}
+    departures = {}
     for line in data.splitlines():
         label, _, key = line.partition("|")
         match = re.fullmatch(
             r"([0-9]{1,6})-(S[0-9]{5})-([0-9]{13})", key.strip()
         )
         if match and int(match[1]) == int(number):
-            query = urlencode(
-                {"train": match[1], "origin": match[2], "departure": match[3]}
-            )
-            runs[query] = label.strip() or match[1]
-    if data and not runs:
-        raise ValueError("Unexpected ViaggiaTreno search response.")
-    return runs
+            key = match.groups()
+            departures[key] = Departure(*key, label=label.strip() or match[1])
+    if data and not departures:
+        raise ViaggiaTrenoUnavailable("Unexpected train search response.")
+    return tuple(departures.values())
 
 
 def clock_time(timestamp):
@@ -80,14 +68,17 @@ def train_details(number, origin, departure):
     if not data:
         return None
 
-    details = json.loads(data)
+    try:
+        details = json.loads(data)
+    except json.JSONDecodeError as error:
+        raise ViaggiaTrenoUnavailable("Invalid train details JSON.") from error
     if not isinstance(details, dict) or not isinstance(
         details.get("fermate"), list
     ):
-        raise ValueError("Unexpected ViaggiaTreno detail response.")
+        raise ViaggiaTrenoUnavailable("Unexpected train details response.")
 
     return {
-        "status": "Soppresso" if details.get("tipoTreno") == "ST" else "",
+        "cancelled": details.get("tipoTreno") == "ST",
         "delay": details.get("ritardo"),
         "stops": [
             {

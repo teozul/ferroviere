@@ -1,5 +1,5 @@
 import re
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import urlencode
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
@@ -8,11 +8,18 @@ from django.views.decorators.http import require_safe
 from django.views.decorators.vary import vary_on_headers
 
 from ferroviere.providers.rfi import RfiResponseError, RfiUnavailable
-from ferroviere.services import station_boards
-
-from . import viaggiatreno
+from ferroviere.services import station_boards, trips
 
 RFI_UNAVAILABLE = "I dati di RFI sono temporaneamente indisponibili. Riprova."
+TRIP_ERROR_MESSAGES = {
+    trips.TripError.INVALID_DEPARTURE: "Scegli una partenza valida.",
+    trips.TripError.DETAILS_UNAVAILABLE: (
+        "I dettagli in tempo reale di questa partenza non sono disponibili."
+    ),
+    trips.TripError.PROVIDER_UNAVAILABLE: (
+        "I dati di ViaggiaTreno sono temporaneamente indisponibili."
+    ),
+}
 
 
 @require_safe
@@ -56,8 +63,8 @@ def home(request):
             context["board"] = board
             if row is not None:
                 context["selected_train_position"] = position
-                if viaggiatreno.supports_board_train(row):
-                    context["trip"] = lookup_trip(request, train_number)
+                if trips.supports_board_train(row):
+                    context["trip"] = _trip_context(request, train_number)
                     board_query = urlencode(
                         {"q": query, "station": station_id, "mode": mode}
                     )
@@ -73,34 +80,18 @@ def home(request):
     return render(request, template, context)
 
 
-def lookup_trip(request, train_number):
-    origin = request.GET.get("origin", "")
-    departure = request.GET.get("departure", "")
-    try:
-        if not origin and not departure:
-            runs = viaggiatreno.find_runs(train_number)
-            if len(runs) != 1:
-                return {"runs": runs, "number": train_number}
-            run = dict(parse_qsl(next(iter(runs))))
-            origin, departure = run["origin"], run["departure"]
-        elif not viaggiatreno.valid_run(origin, departure):
-            return {"error": "Scegli una partenza valida."}
-
-        details = viaggiatreno.train_details(train_number, origin, departure)
-        if details is None:
-            return {
-                "error": (
-                    "I dettagli in tempo reale di questa partenza "
-                    "non sono disponibili."
-                )
-            }
-        return {"details": details, "number": train_number}
-    except OSError, ValueError:
-        return {
-            "error": (
-                "I dati di ViaggiaTreno sono temporaneamente indisponibili."
-            )
-        }
+def _trip_context(request, train_number):
+    trip = trips.lookup_trip(
+        train_number,
+        request.GET.get("origin", ""),
+        request.GET.get("departure", ""),
+    )
+    return {
+        "number": train_number,
+        "details": trip.details,
+        "departures": trip.departures,
+        "error": TRIP_ERROR_MESSAGES.get(trip.error),
+    }
 
 
 @require_safe
@@ -108,8 +99,8 @@ def lookup_trip(request, train_number):
 def passenger(request):
     train_number = request.GET.get("train", "").strip()
     context = {"train_number": train_number, "trip_url": "?"}
-    if viaggiatreno.valid_train_number(train_number):
-        context["trip"] = lookup_trip(request, train_number)
+    if trips.valid_train_number(train_number):
+        context["trip"] = _trip_context(request, train_number)
     elif train_number:
         context["trip"] = {
             "error": (

@@ -23,7 +23,7 @@ def rfi_document(url):
     )
 
 
-class BoardTests(SimpleTestCase):
+class FerroviereViewTests(SimpleTestCase):
     @override_settings(WHITENOISE_USE_FINDERS=True)
     def test_home_screen_app_can_open_ferroviere(self):
         response = self.client.get("/passenger/")
@@ -152,7 +152,10 @@ class BoardTests(SimpleTestCase):
     @patch("ferroviere.providers.rfi.fetch_html", side_effect=rfi_document)
     def test_shareable_train_selection(self, _):
         url = "/?station=2385&mode=departures&train=4155"
-        with patch("boards.viaggiatreno.urlopen", side_effect=TimeoutError):
+        with patch(
+            "ferroviere.providers.viaggiatreno.urlopen",
+            side_effect=TimeoutError,
+        ):
             for headers in ({}, {"HX-Request": "true"}):
                 with self.subTest(headers=headers):
                     response = self.client.get(url, headers=headers)
@@ -217,7 +220,7 @@ class BoardTests(SimpleTestCase):
                 "ferroviere.providers.rfi.fetch_html", return_value=document
             ),
             patch(
-                "boards.viaggiatreno.train_details",
+                "ferroviere.providers.viaggiatreno.train_details",
                 return_value={
                     "stops": [{"name": "ORA"}],
                 },
@@ -236,7 +239,9 @@ class BoardTests(SimpleTestCase):
                 b'{"fermate": [{"stazione": "BOLZANO"}, {"stazione": "ORA"}]}'
             ),
         ]
-        with patch("boards.viaggiatreno.urlopen", side_effect=payloads):
+        with patch(
+            "ferroviere.providers.viaggiatreno.urlopen", side_effect=payloads
+        ):
             response = self.client.get("/passenger/", {"train": "8529"})
         self.assertContains(response, "<strong>ORA</strong>", html=True)
         self.assertNotContains(response, "Scegli una partenza")
@@ -258,7 +263,8 @@ class BoardTests(SimpleTestCase):
                     ),
                 ]
                 with patch(
-                    "boards.viaggiatreno.urlopen", side_effect=payloads
+                    "ferroviere.providers.viaggiatreno.urlopen",
+                    side_effect=payloads,
                 ):
                     response = self.client.get(
                         "/",
@@ -280,7 +286,8 @@ class BoardTests(SimpleTestCase):
             b"20517 - ORTE - 06/12/26|20517-S02026-1796511600000"
         )
         with patch(
-            "boards.viaggiatreno.urlopen", return_value=BytesIO(payload)
+            "ferroviere.providers.viaggiatreno.urlopen",
+            return_value=BytesIO(payload),
         ):
             response = self.client.get(
                 "/",
@@ -298,7 +305,7 @@ class BoardTests(SimpleTestCase):
         ]
         self.assertEqual(len(links), 2)
         with patch(
-            "boards.viaggiatreno.urlopen",
+            "ferroviere.providers.viaggiatreno.urlopen",
             return_value=BytesIO(b'{"fermate": [{"stazione": "ORTE"}]}'),
         ):
             selected = self.client.get("/" + links[1])
@@ -318,6 +325,42 @@ class BoardTests(SimpleTestCase):
             "I dati di ViaggiaTreno sono temporaneamente indisponibili.",
         )
         self.assertNotContains(response, 'href="https://www.viaggiatreno.it')
+
+    def test_empty_and_unavailable_train_results_are_distinct(self):
+        run = {"origin": "S02520", "departure": "1796425200000"}
+        cases = [
+            ({}, b"", "Nessuna partenza trovata per il treno 8529."),
+            (run, b"", "I dettagli in tempo reale di questa partenza"),
+            (run, b"not JSON", "I dati di ViaggiaTreno sono temporaneamente"),
+        ]
+        for params, payload, message in cases:
+            with (
+                self.subTest(message=message),
+                patch(
+                    "urllib.request.OpenerDirector.open",
+                    return_value=BytesIO(payload),
+                ),
+            ):
+                response = self.client.get(
+                    "/passenger/", {"train": "8529", **params}
+                )
+                self.assertContains(response, message)
+
+    def test_cancelled_trip_shows_italian_status(self):
+        payload = b'{"tipoTreno": "ST", "ritardo": 5, "fermate": []}'
+        with patch(
+            "urllib.request.OpenerDirector.open", return_value=BytesIO(payload)
+        ):
+            response = self.client.get(
+                "/passenger/",
+                {
+                    "train": "8529",
+                    "origin": "S02520",
+                    "departure": "1796425200000",
+                },
+            )
+        self.assertContains(response, "Soppresso")
+        self.assertNotContains(response, "5 min di ritardo")
 
     def test_invalid_run_identifiers_do_not_call_the_provider(self):
         with patch("urllib.request.OpenerDirector.open") as fetch:
