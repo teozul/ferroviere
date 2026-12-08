@@ -61,8 +61,34 @@ a { color: var(--link); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 #board-app form { position: relative; }
 #results, .lookup-results { margin-top: max(1.75rem, var(--section-gap)); }
-#loading { position: absolute; top: 100%; color: var(--link); visibility: hidden; margin: 0; }
-#loading.htmx-request { visibility: visible; }
+#loading {
+  position: absolute;
+  top: 100%;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: .125rem 0 0;
+  color: var(--link);
+  font-size: .9375rem;
+  font-weight: 600;
+  transition: none;
+  visibility: hidden;
+}
+#loading.htmx-request { opacity: 1; visibility: visible; }
+.loading-spinner {
+  box-sizing: border-box;
+  flex: 0 0 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loading.htmx-request .loading-spinner { animation: loading-spin .8s linear infinite; }
+}
+@keyframes loading-spin {
+  to { transform: rotate(1turn); }
+}
 .panels { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: var(--section-gap); align-items: start; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: var(--panel-padding); overflow-wrap: anywhere; }
 .stations, .trains { padding: 0; margin: 0; list-style: none; }

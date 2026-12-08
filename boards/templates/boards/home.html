@@ -12,7 +12,10 @@
                placeholder="Roma Tiburtina" autocomplete="off" enterkeyhint="search">
         <button type="submit">Cerca</button>
       </div>
-      <p id="loading" class="htmx-indicator" role="status">Caricamento dei dati RFI…</p>
+      <p id="loading" class="htmx-indicator" role="status">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        Caricamento in corso…
+      </p>
     </form>
     <div id="results" aria-live="polite">
       {% include "boards/results.html" %}
