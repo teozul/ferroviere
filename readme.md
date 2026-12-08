@@ -1,5 +1,14 @@
 # Ferroviere
 
+## The idea
+
+One day I was at the Roma Tiburtina train station, it wasn't a new station because lately I've been doing a lot of work trips to Rome for WSF Odds. I arrived slightly late, glanced at main billboard to get the correct platform for my train. I walked to platform 6, went down the escalator and stood there, at the platform. I noticed the train was late, you never know with Trenitalia, but nothing was appearing in the platform screens, so I double checked the app whith my train number and the platform was missing on the app.
+My heart jumped, I run up the escalator and went straight to the main billboard: the train was there, at platform 12. I rushed to platform 12, down the escalator (a total run of 200 m with an hold bag) and the train arrived in that split second.
+
+Aboard the train, while I was recovering, something struck me: the train does not know the platform, the station manager decides it on the fly.
+
+## The app
+
 Live arrivals, departures, and train stops for Italian railway stations.
 
 **[Open Ferroviere](https://ferroviere.onrender.com/)** · [MIT license](LICENSE)
@@ -20,12 +29,6 @@ Live arrivals, departures, and train stops for Italian railway stations.
 - **Tabellone** searches by station name and shows live arrivals, departures, platforms, and delays.
 - **Cerca treno** finds a train by number and shows its stops with scheduled and actual times when available.
 - **Day and night themes** work across both views. On iPhone, you can add Ferroviere to the Home Screen from Safari.
-
-## The idea
-One day I was at the Roma Tiburtina train station, it wasn't a new station because lately I've been doing a lot of work trips to Rome for WSF Odds. I arrived slightly late, glanced at main billboard to get the correct platform for my train. I walked to platform 6, went down the escalator and stood there, at the platform. I noticed the train was late, you never know with Trenitalia, but nothing was appearing in the platform screens, so I double checked the app whith my train number and the platform was missing on the app. 
-My heart jumped, I run up the escalator and went straight to the main billboard: the train was there, at platform 12. I rushed to platform 12, down the escalator (a total run of 200 m with an hold bag) and the train arrived in that split second. 
-
-Aboard the train, while I was recovering, something struck me: the train does not know the platform, the station manager decides it on the fly.
 
 ## How it works
 
