@@ -4,12 +4,12 @@
 {% endblock %}
 {% block content %}
   <div id="board-app" hx-sync="#board-app:replace" hx-target="#results" hx-indicator="#loading">
-    <form class="panel search-panel" action="{% url 'home' %}" method="get" hx-get="{% url 'home' %}" hx-replace-url="true">
+    <form class="panel search-panel" action="{% url 'home' %}" method="get"
+          hx-get="{% url 'home' %}" hx-trigger="submit, input delay:250ms" hx-replace-url="true">
       <label for="station-search">Cerca una stazione</label>
       <div class="search">
         <input id="station-search" name="q" type="search" value="{{ query }}" maxlength="100"
-               placeholder="Roma Tiburtina" autocomplete="off"
-               hx-get="{% url 'home' %}" hx-trigger="input changed delay:300ms">
+               placeholder="Roma Tiburtina" autocomplete="off" enterkeyhint="search">
         <button type="submit">Cerca</button>
       </div>
       <p id="loading" class="htmx-indicator" role="status">Caricamento dei dati RFI…</p>

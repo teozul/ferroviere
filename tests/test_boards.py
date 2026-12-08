@@ -75,6 +75,22 @@ class BoardTests(SimpleTestCase):
             fetch.assert_called_once_with(rfi.BASE_URL)
 
     @patch("boards.rfi.fetch_html", side_effect=rfi_document)
+    def test_search_finds_calalzo_by_common_name_and_cortina_prefix(self, _):
+        response = self.client.get("/", {"q": "Calalzo di Cadore - Cortina"})
+        page = BeautifulSoup(response.content, "html.parser")
+        self.assertEqual(
+            [link.get_text(" ", strip=True) for link in page.select(".stations a")],
+            ["CALALZO PIEVE CADORE CORTINA 792"],
+        )
+
+        response = self.client.get("/", {"q": "Corti"}, headers={"HX-Request": "true"})
+        page = BeautifulSoup(response.content, "html.parser")
+        self.assertEqual(
+            [link.get_text(" ", strip=True) for link in page.select(".stations a")],
+            ["CALALZO PIEVE CADORE CORTINA 792", "BOLOGNA CORTICELLA 673"],
+        )
+
+    @patch("boards.rfi.fetch_html", side_effect=rfi_document)
     def test_search_and_boards_with_and_without_htmx(self, fetch):
         search = self.client.get("/", {"q": "roma tib"}, headers={"HX-Request": "true"})
         self.assertNotContains(search, "<!doctype html>")

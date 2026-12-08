@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 from django.core.cache import cache
 
 BASE_URL = "https://iechub.rfi.it/ArriviPartenze/"
+STATION_CONNECTORS = {"DI", "DA", "DEL", "DELL", "DELLA", "DEI", "DEGLI", "DELLE"}
 
 
 class RfiUnavailable(Exception):
@@ -59,14 +60,25 @@ def get_stations():
 
 def search_stations(query):
     term = normalize(query)
+    if not term:
+        return []
+
+    words = term.split()
+    tokens = [word for word in words if word not in STATION_CONNECTORS] or words
     matches = []
     for station in get_stations():
-        if term in (station.id, station.search_name):
-            score = 0
-        elif station.search_name.startswith(term):
-            score = 1
-        elif all(token in station.search_name for token in term.split()):
-            score = 2
+        name = station.search_name
+        if term in (station.id, name):
+            score = (0, 0)
+        elif name.startswith(term):
+            score = (1, 0)
+        elif all(token in name for token in tokens):
+            name_words = name.split()
+            suffix_lengths = [
+                min((len(word) - len(token) for word in name_words if word.startswith(token)), default=None)
+                for token in tokens
+            ]
+            score = (3, 0) if None in suffix_lengths else (2, sum(suffix_lengths))
         else:
             continue
         matches.append((score, station))
