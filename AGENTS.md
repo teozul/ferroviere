@@ -20,11 +20,26 @@ Hai Solo Questo and GainPace to Ferroviere's Django and HTMX stack.
   labels, validation, and status messages. Call the train lookup page
   "Ricerca treno". Keep code, technical documentation, and conversation in English.
 
+## Large refactors
+
+- Split the work by purpose before editing. Give each PR one reviewable
+  change, such as extracting a service or moving its assets. Group mechanical
+  moves together when they can be reviewed and verified independently.
+- Limit each PR to 10 changed files, including tests and configuration. Count
+  a rename as one file. Verify the count against that PR’s base branch.
+- Stack dependent PRs. Base the first PR on `main` and each later PR on the
+  preceding branch. Link the stack in review order and apply the verification
+  rules below to each working layer.
+- Merge from the base upward and retarget or rebase the remaining PRs as
+  needed. Verify that `main` contains the complete refactor and passes tests
+  once the stack is merged.
+
 ## Verification and delivery
 
-- Work in the current checkout on `main` unless the user asks otherwise.
-  Announce a short, numbered plan for multi-step changes and report the
-  completion percentage of each task at each checkpoint.
+- Work in the current checkout. Use `main` for routine changes unless the
+  user asks otherwise. Use separate branches for stacked PRs. Announce a
+  short, numbered plan for multi-step changes and report the completion
+  percentage of each task at each checkpoint.
 - For behavior changes, write a focused regression test and confirm it fails
   before fixing the behavior. Test observable outcomes. Keep fixtures small
   and avoid tests that just mirror code or CSS.
