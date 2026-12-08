@@ -10,7 +10,7 @@ services:
       pip install -r requirements.txt &&
       env -u RENDER_EXTERNAL_HOSTNAME python manage.py test &&
       python manage.py collectstatic --noinput'
-    startCommand: gunicorn boards.wsgi --bind 0.0.0.0:$PORT --workers 2
+    startCommand: gunicorn ferroviere.wsgi --bind 0.0.0.0:$PORT --workers 2
     healthCheckPath: /health/
     envVars:
       - key: SECRET_KEY
