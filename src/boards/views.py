@@ -7,7 +7,12 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 from django.views.decorators.vary import vary_on_headers
 
-from . import rfi, viaggiatreno
+from ferroviere.providers.rfi import RfiResponseError, RfiUnavailable
+from ferroviere.services import station_boards
+
+from . import viaggiatreno
+
+RFI_UNAVAILABLE = "I dati di RFI sono temporaneamente indisponibili. Riprova."
 
 
 @require_safe
@@ -30,42 +35,35 @@ def home(request):
     context = {"query": query, "station_id": station_id, "mode": mode}
     if query:
         try:
-            context["stations"] = rfi.search_stations(query)
-        except rfi.RfiUnavailable as error:
-            context["search_error"] = str(error)
+            context["stations"] = station_boards.search_stations(query)
+        except RfiResponseError:
+            context["search_error"] = (
+                "Impossibile leggere l’elenco delle stazioni RFI."
+            )
+        except RfiUnavailable:
+            context["search_error"] = RFI_UNAVAILABLE
 
     if station_id:
         try:
-            board = rfi.get_board(station_id, mode)
+            board, position, row = station_boards.load_board(
+                station_id, mode, train_number
+            )
+        except RfiResponseError:
+            context["board_error"] = "Impossibile leggere il tabellone RFI."
+        except RfiUnavailable:
+            context["board_error"] = RFI_UNAVAILABLE
+        else:
             context["board"] = board
-            if train_number:
-                selected_train = next(
-                    (
-                        (position, row)
-                        for position, row in enumerate(board["rows"], start=1)
-                        if row["number"] == train_number
-                    ),
-                    None,
-                )
-                if selected_train is None:
-                    context["missing_train"] = train_number
-                else:
-                    context["selected_train_position"], row = selected_train
-                    if viaggiatreno.supports_board_train(row):
-                        context["trip"] = lookup_trip(request, train_number)
-                        context["trip_url"] = (
-                            "?"
-                            + urlencode(
-                                {
-                                    "q": query,
-                                    "station": station_id,
-                                    "mode": mode,
-                                }
-                            )
-                            + "&"
-                        )
-        except rfi.RfiUnavailable as error:
-            context["board_error"] = str(error)
+            if row is not None:
+                context["selected_train_position"] = position
+                if viaggiatreno.supports_board_train(row):
+                    context["trip"] = lookup_trip(request, train_number)
+                    board_query = urlencode(
+                        {"q": query, "station": station_id, "mode": mode}
+                    )
+                    context["trip_url"] = f"?{board_query}&"
+            elif train_number:
+                context["missing_train"] = train_number
 
     template = (
         "boards/results.html"
