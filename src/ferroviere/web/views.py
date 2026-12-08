@@ -73,9 +73,9 @@ def home(request):
                 context["missing_train"] = train_number
 
     template = (
-        "boards/results.html"
+        "ferroviere/results.html"
         if request.headers.get("HX-Request") == "true"
-        else "boards/home.html"
+        else "ferroviere/home.html"
     )
     return render(request, template, context)
 
@@ -108,7 +108,7 @@ def passenger(request):
                 "usando solo cifre."
             )
         }
-    return render(request, "boards/passenger.html", context)
+    return render(request, "ferroviere/passenger.html", context)
 
 
 @require_safe

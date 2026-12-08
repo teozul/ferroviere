@@ -14,7 +14,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 if RENDER_HOST:
     ALLOWED_HOSTS.append(RENDER_HOST)
 
-INSTALLED_APPS = ["django.contrib.staticfiles", "boards", "ferroviere.web"]
+INSTALLED_APPS = ["django.contrib.staticfiles", "ferroviere.web"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
