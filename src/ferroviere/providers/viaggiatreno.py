@@ -95,20 +95,42 @@ def train_details(number, origin, departure):
     ):
         raise ViaggiaTrenoUnavailable("Unexpected train details response.")
 
-    return {
-        "cancelled": details.get("tipoTreno") == _SUPPRESSED_TRAIN_TYPE,
-        "delay": details.get("ritardo"),
-        "stops": [
+    train_cancelled = details.get("tipoTreno") == _SUPPRESSED_TRAIN_TYPE
+    stops = []
+    latest_observation = None
+    now = datetime.now(ROME).timestamp() * 1000
+    for stop in details["fermate"]:
+        if not isinstance(stop, dict) or not stop.get("stazione"):
+            continue
+        cancelled = stop.get("actualFermataType") == _SUPPRESSED_STOP_TYPE
+        stops.append(
             {
                 "name": stop["stazione"],
                 "arrival": clock_time(stop.get("arrivo_teorico")),
                 "departure": clock_time(stop.get("partenza_teorica")),
                 "actual_arrival": clock_time(stop.get("arrivoReale")),
                 "actual_departure": clock_time(stop.get("partenzaReale")),
-                "cancelled": stop.get("actualFermataType")
-                == _SUPPRESSED_STOP_TYPE,
+                "cancelled": cancelled,
             }
-            for stop in details["fermate"]
-            if isinstance(stop, dict) and stop.get("stazione")
-        ],
+        )
+        if not train_cancelled and not cancelled:
+            for timestamp in (
+                stop.get("arrivoReale"),
+                stop.get("partenzaReale"),
+            ):
+                if clock_time(timestamp) and timestamp <= now:
+                    observation = (timestamp, len(stops) - 1)
+                    if (
+                        latest_observation is None
+                        or observation > latest_observation
+                    ):
+                        latest_observation = observation
+    if latest_observation is not None:
+        timestamp, index = latest_observation
+        stops[index]["last_observed_at"] = clock_time(timestamp)
+
+    return {
+        "cancelled": train_cancelled,
+        "delay": details.get("ritardo"),
+        "stops": stops,
     }

@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 from django.core.cache import cache
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, override_settings
 
 from ferroviere.providers import rfi
@@ -25,6 +26,23 @@ def rfi_document(url):
 
 
 class FerroviereViewTests(SimpleTestCase):
+    def test_stop_list_marks_only_the_last_observed_stop(self):
+        html = render_to_string(
+            "ferroviere/stops.html",
+            {
+                "stops": [
+                    {"name": "PIACENZA"},
+                    {"name": "PONTENURE", "last_observed_at": "22:18"},
+                    {"name": "CADEO"},
+                ]
+            },
+        )
+        stops = BeautifulSoup(html, "html.parser").select(".trip-stop")
+        labels = [stop.get_text(" ", strip=True) for stop in stops]
+        self.assertEqual(
+            labels, ["PIACENZA", "PONTENURE Ultimo rilevamento 22:18", "CADEO"]
+        )
+
     def test_passenger_lookup_offers_italo_operator(self):
         response = self.client.get("/passenger/")
         self.assertContains(response, 'name="operator"')
