@@ -111,6 +111,18 @@ class BusOneTests(SimpleTestCase):
         self.assertEqual(request.get_header("X-busone-use"), "personal")
 
     @override_settings(BUSONE_CLIENT="test", BUSONE_USE="personal")
+    def test_download_uses_descriptive_user_agent(self):
+        with patch.object(
+            busone, "urlopen", return_value=BytesIO(timetable())
+        ) as fetch:
+            busone.lookup_routes("9951", date(2026, 12, 15))
+        request = fetch.call_args.args[0]
+        self.assertEqual(
+            request.get_header("User-agent"),
+            "Ferroviere/0.1 (+https://ferroviere.onrender.com/)",
+        )
+
+    @override_settings(BUSONE_CLIENT="test", BUSONE_USE="personal")
     def test_truncated_csv_is_not_cached(self):
         truncated = timetable(
             {

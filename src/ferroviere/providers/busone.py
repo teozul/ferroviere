@@ -35,6 +35,7 @@ def _download():
     request = Request(
         TIMETABLE_URL,
         headers={
+            "User-Agent": "Ferroviere/0.1 (+https://ferroviere.onrender.com/)",
             "X-BusOne-Client": settings.BUSONE_CLIENT,
             "X-BusOne-Use": settings.BUSONE_USE,
         },
