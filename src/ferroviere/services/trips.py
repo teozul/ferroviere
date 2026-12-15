@@ -1,4 +1,3 @@
-import re
 from dataclasses import dataclass
 from enum import Enum, auto
 
@@ -28,7 +27,7 @@ class TripLookup:
 
 
 def valid_train_number(number: str) -> bool:
-    return bool(re.fullmatch(r"[0-9]{1,6}", number))
+    return viaggiatreno.valid_train_number(number)
 
 
 def supports_board_train(train):
@@ -49,10 +48,7 @@ def lookup_trip(
                 return TripLookup(departures=departures)
             selected = departures[0]
             origin, departure = selected.origin, selected.timestamp
-        elif not (
-            re.fullmatch(r"S[0-9]{5}", origin)
-            and re.fullmatch(r"[0-9]{13}", departure)
-        ):
+        elif not viaggiatreno.valid_departure(origin, departure):
             return TripLookup(error=TripError.INVALID_DEPARTURE)
 
         details = viaggiatreno.train_details(number, origin, departure)

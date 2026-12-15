@@ -5,6 +5,7 @@ from django.core.cache import cache
 
 from ..providers import rfi
 
+STATION_CATALOG_CACHE_KEY = "station-catalog"
 STATION_CONNECTORS = {
     "DI",
     "DA",
@@ -26,13 +27,13 @@ def _normalize(value):
 
 
 def _station_catalog():
-    catalog = cache.get("station-catalog")
+    catalog = cache.get(STATION_CATALOG_CACHE_KEY)
     if catalog is None:
         catalog = [
             (station, _normalize(station.name))
             for station in rfi.get_stations()
         ]
-        cache.set("station-catalog", catalog, timeout=3600)
+        cache.set(STATION_CATALOG_CACHE_KEY, catalog, timeout=3600)
     return catalog
 
 
