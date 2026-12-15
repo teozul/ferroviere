@@ -1,7 +1,8 @@
 from dataclasses import dataclass
+from datetime import date
 from enum import Enum, auto
 
-from ..providers import viaggiatreno
+from ..providers import busone, viaggiatreno
 
 TRENITALIA_BRANDS = {
     "TRENITALIA",
@@ -17,6 +18,7 @@ class TripError(Enum):
     INVALID_DEPARTURE = auto()
     DETAILS_UNAVAILABLE = auto()
     PROVIDER_UNAVAILABLE = auto()
+    BUSONE_UNAVAILABLE = auto()
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,7 @@ class TripLookup:
     departures: tuple[viaggiatreno.Departure, ...] = ()
     details: dict | None = None
     error: TripError | None = None
+    scheduled_routes: tuple = ()
 
 
 def valid_train_number(number: str) -> bool:
@@ -36,6 +39,24 @@ def supports_board_train(train):
         and train["category"].upper() != "BUS"
         and valid_train_number(train["number"])
     )
+
+
+def is_italo_train(train):
+    return (
+        train["operator"].upper()
+        in {"ITALO", "NTV", "ITALO ALTA VELOCITÀ", "ITALO ALTA VELOCITA'"}
+        and train["category"].upper() != "BUS"
+        and valid_train_number(train["number"])
+    )
+
+
+def lookup_italo(number: str, service_date: date) -> TripLookup:
+    try:
+        return TripLookup(
+            scheduled_routes=busone.lookup_routes(number, service_date)
+        )
+    except busone.BusOneUnavailable:
+        return TripLookup(error=TripError.BUSONE_UNAVAILABLE)
 
 
 def lookup_trip(

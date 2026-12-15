@@ -1,6 +1,7 @@
 import json
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -24,6 +25,129 @@ def rfi_document(url):
 
 
 class FerroviereViewTests(SimpleTestCase):
+    def test_passenger_lookup_offers_italo_operator(self):
+        response = self.client.get("/passenger/")
+        self.assertContains(response, 'name="operator"')
+        self.assertContains(response, "Italo")
+
+    @patch("ferroviere.services.trips.busone.lookup_routes")
+    @patch("ferroviere.services.trips.viaggiatreno.find_departures")
+    def test_italo_lookup_shows_scheduled_stops(self, trenitalia, busone):
+        busone.return_value = (
+            SimpleNamespace(
+                stops=(
+                    {"name": "TORINO", "departure": "15:30"},
+                    {"name": "SALERNO", "arrival": "22:42"},
+                )
+            ),
+        )
+        response = self.client.get(
+            "/passenger/", {"train": "9951", "operator": "italo"}
+        )
+        self.assertContains(response, "Orari programmati")
+        self.assertContains(response, "TORINO")
+        self.assertContains(response, "SALERNO")
+        busone.assert_called_once()
+        trenitalia.assert_not_called()
+
+    @patch("ferroviere.services.trips.busone.lookup_routes")
+    @patch("ferroviere.services.station_boards.load_board")
+    def test_italo_board_uses_scheduled_stops_and_keeps_rfi_platform(
+        self, board, busone
+    ):
+        row = {
+            "operator": "ITALO",
+            "category": "ALTA VELOCITA'",
+            "number": "9951",
+            "time": "22:05",
+            "location": "SALERNO",
+            "platform": "4",
+            "stops": [],
+        }
+        board.return_value = (
+            {
+                "station_name": "NAPOLI CENTRALE",
+                "updated": "15/12/2026 22:04:00",
+                "rows": [row],
+            },
+            1,
+            row,
+        )
+        busone.return_value = (
+            SimpleNamespace(stops=({"name": "SALERNO", "arrival": "22:42"},)),
+        )
+        for headers in ({}, {"HX-Request": "true"}):
+            with self.subTest(headers=headers):
+                response = self.client.get(
+                    "/", {"station": "1888", "train": "9951"}, headers=headers
+                )
+                self.assertContains(response, "Binario 4")
+                self.assertContains(response, "Orari programmati")
+                self.assertContains(response, "SALERNO")
+        self.assertEqual(busone.call_args.args[1].isoformat(), "2026-12-15")
+
+    @patch("ferroviere.services.trips.busone.lookup_routes")
+    @patch("ferroviere.services.trips.viaggiatreno.find_departures")
+    def test_invalid_operator_does_not_query_providers(
+        self, trenitalia, busone
+    ):
+        response = self.client.get(
+            "/passenger/", {"train": "9951", "operator": "unknown"}
+        )
+        self.assertContains(response, "Scegli un operatore valido.")
+        trenitalia.assert_not_called()
+        busone.assert_not_called()
+
+    @patch("ferroviere.services.trips.busone.lookup_routes")
+    def test_italo_lookup_shows_each_scheduled_variant(self, busone):
+        busone.return_value = (
+            SimpleNamespace(
+                stops=(
+                    {"name": "TORINO", "departure": "15:30"},
+                    {"name": "ROMA"},
+                )
+            ),
+            SimpleNamespace(
+                stops=(
+                    {"name": "MILANO", "departure": "16:30"},
+                    {"name": "SALERNO"},
+                )
+            ),
+        )
+        response = self.client.get(
+            "/passenger/", {"train": "9951", "operator": "italo"}
+        )
+        self.assertContains(response, "Ci sono più corse")
+        for station in ("TORINO", "ROMA", "MILANO", "SALERNO"):
+            self.assertContains(response, station)
+
+    @patch("ferroviere.services.trips.busone.lookup_routes")
+    @patch("ferroviere.services.station_boards.load_board")
+    def test_italo_board_keeps_rfi_stops_when_busone_is_unavailable(
+        self, board, busone
+    ):
+        from ferroviere.providers.busone import BusOneUnavailable
+
+        row = {
+            "operator": "NTV",
+            "category": "ALTA VELOCITA'",
+            "number": "9951",
+            "time": "22:05",
+            "location": "SALERNO",
+            "platform": "4",
+            "stops": [{"name": "SALERNO", "time": "22:42"}],
+        }
+        board.return_value = (
+            {"station_name": "NAPOLI CENTRALE", "updated": "", "rows": [row]},
+            1,
+            row,
+        )
+        busone.side_effect = BusOneUnavailable
+        response = self.client.get("/", {"station": "1888", "train": "9951"})
+        self.assertContains(response, "Binario 4")
+        self.assertContains(response, "Gli orari di BusOne")
+        self.assertContains(response, "Dal tabellone RFI")
+
     @override_settings(WHITENOISE_USE_FINDERS=True)
     def test_home_screen_app_can_open_ferroviere(self):
         response = self.client.get("/passenger/")

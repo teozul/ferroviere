@@ -1,10 +1,15 @@
 {% extends "ferroviere/base.html" %}
 {% block title %}Ferroviere · Ricerca treno{% endblock %}
 {% block description %}
-  <p>Inserisci il numero del treno riportato sul biglietto per vedere le fermate e gli orari in tempo reale.</p>
+  <p>Inserisci il numero del treno riportato sul biglietto per vedere le fermate e gli orari disponibili.</p>
 {% endblock %}
 {% block content %}
   <form class="panel search-panel" method="get" action="{% url 'passenger' %}">
+    <label for="train-operator">Operatore</label>
+    <select id="train-operator" name="operator">
+      <option value="trenitalia"{% if operator == "trenitalia" %} selected{% endif %}>Trenitalia</option>
+      <option value="italo"{% if operator == "italo" %} selected{% endif %}>Italo</option>
+    </select>
     <label for="train-number">Numero del treno</label>
     <div class="search">
       <input id="train-number" name="train" value="{{ train_number|default:'' }}"

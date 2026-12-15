@@ -1,5 +1,25 @@
 {% if trip.error %}
   <p class="error">{{ trip.error }}</p>
+{% elif trip.scheduled %}
+  {% if trip.scheduled_routes %}
+    <h2>Fermate del treno {{ trip.number }}</h2>
+    <p class="muted">Orari programmati · <a href="https://proxy.busone.app/italo/?lang=it">BusOne / Italo</a></p>
+    {% if trip.scheduled_routes|length == 1 %}
+      {% include "ferroviere/stops.html" with stops=trip.scheduled_routes.0.stops only %}
+    {% else %}
+      <p>Ci sono più corse con questo numero.</p>
+      {% for route in trip.scheduled_routes %}
+        {% with last_stop=route.stops|last %}
+          <details>
+            <summary>{{ route.stops.0.name }} → {{ last_stop.name }} · {{ route.stops.0.departure }}</summary>
+            {% include "ferroviere/stops.html" with stops=route.stops only %}
+          </details>
+        {% endwith %}
+      {% endfor %}
+    {% endif %}
+  {% else %}
+    <p>Nessun orario programmato trovato per il treno {{ trip.number }}.</p>
+  {% endif %}
 {% elif trip.details %}
   <h2>Fermate del treno {{ trip.number }}</h2>
   {% if trip.details.cancelled %}

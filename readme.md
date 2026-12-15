@@ -27,16 +27,18 @@ Live arrivals, departures, and train stops for Italian railway stations.
 </table>
 
 - **Tabellone** searches by station name and shows live arrivals, departures, platforms, and delays.
-- **Ricerca treno** finds a train by number and shows its stops with scheduled and actual times when available.
+- **Ricerca treno** finds a train by number and shows its stops with scheduled and actual times when available. Choose Italo to see its scheduled route.
 - **Day and night themes** work across both views. On iPhone, you can add Ferroviere to the Home Screen from Safari.
 
 ## How it works
 
-Django reads station boards from RFI and train details from ViaggiaTreno. HTMX updates the search results and opens train stops inline. The RFI station directory is cached in memory for an hour. Live data is fetched on demand.
+Django reads station boards, delays, and platforms from RFI. ViaggiaTreno supplies Trenitalia train details. BusOne supplies scheduled Italo routes in the station board and Ricerca treno. The timetable originates from Italo via Italy's National Access Point (NAP). Data attribution is to [BusOne](https://busone.app) and the [Italo timetable at NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Dataset/1813935). HTMX updates the search results and opens train stops inline. The RFI station directory is cached in memory for an hour. Live data is fetched on demand.
 
 ## Local development
 
 Use Python 3.14.
+
+To enable BusOne, set `BUSONE_CLIENT` to the application name and a contact address, for example `Ferroviere; contact@example.org`. The app sends this value as `X-BusOne-Client`. Set `BUSONE_USE` to `personal` (the default), `nonprofit`, or `commercial` for the intended use. The app sends it as `X-BusOne-Use`. Without `BUSONE_CLIENT`, BusOne is unavailable. See the [BusOne feed documentation](https://proxy.busone.app/italo/readme) for terms and attribution.
 
 ```sh
 python3.14 -m venv .venv
@@ -59,7 +61,7 @@ The Django project lives in `src/ferroviere/`.
 
 - `web/` handles HTTP requests, shareable URLs, templates, and static assets.
 - `services/` handles station search, board selection, and trip lookup.
-- `providers/` fetches and parses data from RFI and ViaggiaTreno.
+- `providers/` fetches and parses data from RFI, ViaggiaTreno, and BusOne.
 - `tests/` at the repository root contains the test suite and fixtures.
 
 Project metadata, dependencies, and Python style settings are defined in
@@ -69,7 +71,9 @@ Project metadata, dependencies, and Python style settings are defined in
 
 Connect this repository as a new Blueprint from the Render dashboard and apply [render.yaml](render.yaml). The Blueprint uses the Haisoloquesto pattern with a Python web service in Frankfurt, GitHub checks before automatic deploys, Gunicorn, and WhiteNoise. Render generates `SECRET_KEY` and supplies `RENDER_EXTERNAL_HOSTNAME` and `PORT`. The app needs no database or RFI credentials.
 
-The build installs the project, runs the Django tests, and collects static assets. Render checks `/health/` independently of RFI availability. After deploying, search for a station, open both arrivals and departures, and look up a train by number to verify both providers.
+To enable BusOne on Render, open the service's **Environment** settings. Add `BUSONE_CLIENT` with the application name and a monitored contact address. Set `BUSONE_USE` to the appropriate use category. Save the settings and deploy the service with the updated environment.
+
+The build installs the project, runs the Django tests, and collects static assets. Render checks `/health/` independently of RFI availability. After deploying, search for a station, open both arrivals and departures, and look up a Trenitalia train and an Italo train by number to verify the providers.
 
 [Render's Django deployment guide](https://render.com/docs/deploy-django)
 
