@@ -86,6 +86,46 @@ def get_board(station_id, mode):
     }
 
 
+def _parse_stops(content):
+    route = re.sub(r"^FERMA A:\s*", "", content, flags=re.I)
+    stops = []
+    for stop in filter(None, route.split(" - ")):
+        timed_stop = re.fullmatch(r"(.+?)\s*\(([0-9]{1,2}:[0-9]{2})\)", stop)
+        if timed_stop:
+            stops.append(
+                {"name": timed_stop[1], "time": timed_stop[2].zfill(5)}
+            )
+        else:
+            stops.append({"name": stop})
+    return stops
+
+
+def _parse_details(details):
+    if details is None:
+        return [], ""
+
+    popup = details.select_one(".FermateSuccessivePopupStyle")
+    stops = []
+    notes = []
+    if popup is None:
+        notes.append(node_text(details))
+    else:
+        for heading in popup.select(".titoloInfoAggiuntive"):
+            body = heading.find_next_sibling()
+            if not body or "testoinfoaggiuntive" not in body.get("class", []):
+                continue
+            content = node_text(body)
+            if node_text(heading).casefold() == "fermate successive":
+                stops.extend(_parse_stops(content))
+            elif content:
+                notes.append(content)
+
+    for note in (" ".join(notes), details.get("aria-label", "").strip()):
+        if note and note.strip('"').casefold() != "nessuna":
+            return stops, note
+    return stops, ""
+
+
 def parse_row(row):
     operator_image = row.select_one("[id=RVettore] img")
     operator = (
@@ -95,40 +135,10 @@ def parse_row(row):
     category = row.select_one("[id=RCategoria] img")
     delay = row.select_one("[id=RRitardo]")
     details = row.select_one("[id=RDettagli]")
-    popup = (
-        details.select_one(".FermateSuccessivePopupStyle") if details else None
-    )
+    stops, notes = _parse_details(details)
 
     delay_text = node_text(delay)
     delay_label = delay.get("aria-label", "").strip() if delay else ""
-
-    stops = []
-    notes = node_text(details) if popup is None else ""
-    if popup:
-        for heading in popup.select(".titoloInfoAggiuntive"):
-            body = heading.find_next_sibling()
-            if not body or "testoinfoaggiuntive" not in body.get("class", []):
-                continue
-            content = node_text(body)
-            if node_text(heading).casefold() == "fermate successive":
-                route = re.sub(r"^FERMA A:\s*", "", content, flags=re.I)
-                for stop in filter(None, route.split(" - ")):
-                    timed_stop = re.fullmatch(
-                        r"(.+?)\s*\(([0-9]{1,2}:[0-9]{2})\)", stop
-                    )
-                    if timed_stop:
-                        stops.append(
-                            {
-                                "name": timed_stop[1],
-                                "time": timed_stop[2].zfill(5),
-                            }
-                        )
-                    else:
-                        stops.append({"name": stop})
-            elif content:
-                notes = " ".join(filter(None, (notes, content)))
-    if not notes or notes.strip('"').casefold() == "nessuna":
-        notes = details.get("aria-label", "").strip() if details else ""
 
     return {
         "operator": operator,
@@ -149,5 +159,5 @@ def parse_row(row):
         "on_time": delay_label.strip('"').casefold() == "nessuno",
         "delay_note": delay_label,
         "stops": stops,
-        "notes": notes if notes.strip('"').casefold() != "nessuna" else "",
+        "notes": notes,
     }
