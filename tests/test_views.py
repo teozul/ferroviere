@@ -48,6 +48,40 @@ class FerroviereViewTests(SimpleTestCase):
         self.assertContains(response, 'name="operator"')
         self.assertContains(response, "Italo")
 
+    def test_passenger_operator_choices_preserve_selection(self):
+        cases = (
+            (None, "trenitalia"),
+            ("italo", "italo"),
+            ("unknown", "trenitalia"),
+        )
+        for operator, selected in cases:
+            with self.subTest(operator=operator):
+                params = {} if operator is None else {"operator": operator}
+                response = self.client.get("/passenger/", params)
+                page = BeautifulSoup(response.content, "html.parser")
+                group = page.select_one("form fieldset")
+                self.assertIsNotNone(group)
+                self.assertEqual(
+                    group.legend.get_text(strip=True), "Operatore"
+                )
+                choices = group.select('input[type="radio"][name="operator"]')
+                self.assertEqual(
+                    [choice["value"] for choice in choices],
+                    ["trenitalia", "italo"],
+                )
+                self.assertEqual(
+                    [
+                        choice["value"]
+                        for choice in choices
+                        if choice.has_attr("checked")
+                    ],
+                    [selected],
+                )
+                for choice in choices:
+                    self.assertIsNotNone(
+                        group.select_one(f'label[for="{choice["id"]}"]')
+                    )
+
     @patch("ferroviere.services.trips.busone.lookup_routes")
     @patch("ferroviere.services.trips.viaggiatreno.find_departures")
     def test_italo_lookup_shows_scheduled_stops(self, trenitalia, busone):

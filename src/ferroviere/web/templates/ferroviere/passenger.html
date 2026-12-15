@@ -5,11 +5,15 @@
 {% endblock %}
 {% block content %}
   <form class="panel search-panel" method="get" action="{% url 'passenger' %}">
-    <label for="train-operator">Operatore</label>
-    <select id="train-operator" name="operator">
-      <option value="trenitalia"{% if operator == "trenitalia" %} selected{% endif %}>Trenitalia</option>
-      <option value="italo"{% if operator == "italo" %} selected{% endif %}>Italo</option>
-    </select>
+    <fieldset class="operator-switch">
+      <legend>Operatore</legend>
+      <div class="operator-options">
+        <input id="operator-trenitalia" type="radio" name="operator" value="trenitalia"{% if operator != "italo" %} checked{% endif %}>
+        <label for="operator-trenitalia">Trenitalia</label>
+        <input id="operator-italo" type="radio" name="operator" value="italo"{% if operator == "italo" %} checked{% endif %}>
+        <label for="operator-italo">Italo</label>
+      </div>
+    </fieldset>
     <label for="train-number">Numero del treno</label>
     <div class="search">
       <input id="train-number" name="train" value="{{ train_number|default:'' }}"
