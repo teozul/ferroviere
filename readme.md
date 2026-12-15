@@ -52,6 +52,7 @@ python -m ruff check
 python -m ruff format --check
 python manage.py check
 python manage.py test
+python manage.py collectstatic --noinput
 ```
 
 The Django project lives in `src/ferroviere/`.
@@ -68,7 +69,7 @@ Project metadata, dependencies, and Python style settings are defined in
 
 Connect this repository as a new Blueprint from the Render dashboard and apply [render.yaml](render.yaml). The Blueprint uses the Haisoloquesto pattern with a Python web service in Frankfurt, GitHub checks before automatic deploys, Gunicorn, and WhiteNoise. Render generates `SECRET_KEY` and supplies `RENDER_EXTERNAL_HOSTNAME` and `PORT`. The app needs no database or RFI credentials.
 
-The build runs the Django tests and collects static assets. Render checks `/health/` independently of RFI availability. After deploying, search for a station and open both board types to confirm the service can reach RFI.
+The build installs the project, runs the Django tests, and collects static assets. Render checks `/health/` independently of RFI availability. After deploying, search for a station, open both arrivals and departures, and look up a train by number to verify both providers.
 
 [Render's Django deployment guide](https://render.com/docs/deploy-django)
 
