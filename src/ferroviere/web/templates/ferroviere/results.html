@@ -7,7 +7,7 @@
       <ul class="stations">
         {% for station in stations %}
           <li>
-            <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station.id }}&amp;mode={{ mode }}"
+            <a href="{% url 'home' %}{% querystring board_params station=station.id %}"
                {% if station.id == station_id %}aria-current="true"{% endif %}>
               <span>{{ station.name }}</span><small>{{ station.id }}</small>
             </a>
@@ -24,9 +24,9 @@
     <h2 id="board-heading">{% if board %}{{ board.station_name }}{% else %}Tabellone in tempo reale{% endif %}</h2>
     {% if station_id %}
       <nav class="tabs" aria-label="Tipo di tabellone">
-        <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode=departures"
+        <a href="{% url 'home' %}{% querystring board_params mode='departures' %}"
            {% if mode == "departures" %}aria-current="true"{% endif %}>Partenze</a>
-        <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode=arrivals"
+        <a href="{% url 'home' %}{% querystring board_params mode='arrivals' %}"
            {% if mode == "arrivals" %}aria-current="true"{% endif %}>Arrivi</a>
       </nav>
       {% if board_error %}
@@ -45,7 +45,7 @@
                 <strong>
                   {{ row.operator }} {{ row.category }}
                   {% if row.number %}
-                    <a href="{% url 'home' %}?q={{ query|urlencode }}&amp;station={{ station_id }}&amp;mode={{ mode }}{% if forloop.counter == selected_train_position %}#train-{{ row.number|slugify }}-{{ forloop.counter }}{% else %}&amp;train={{ row.number|urlencode }}#selected-train{% endif %}"
+                    <a href="{% url 'home' %}{% if forloop.counter == selected_train_position %}{% querystring board_params %}#train-{{ row.number|slugify }}-{{ forloop.counter }}{% else %}{% querystring board_params train=row.number %}#selected-train{% endif %}"
                        aria-expanded="{% if forloop.counter == selected_train_position %}true{% else %}false{% endif %}">{{ row.number }}</a>
                   {% endif %}
                 </strong>

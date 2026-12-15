@@ -2,7 +2,7 @@ import json
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from bs4 import BeautifulSoup
 from django.core.cache import cache
@@ -75,7 +75,7 @@ class FerroviereViewTests(SimpleTestCase):
             self.assertIsNotNone(navigation)
             self.assertEqual(
                 [link.get_text(strip=True) for link in navigation.select("a")],
-                ["Tabellone", "Cerca treno"],
+                ["Tabellone", "Ricerca treno"],
             )
             self.assertIn(description, navigation.find_next("p").get_text())
 
@@ -148,6 +148,21 @@ class FerroviereViewTests(SimpleTestCase):
         fetch.assert_called_with(
             f"{rfi.BASE_URL}ArrivalsDepartures/Monitor?placeId=2385&arrivals=True"
         )
+
+    @patch("ferroviere.providers.rfi.fetch_html", side_effect=rfi_document)
+    def test_board_links_preserve_search_with_reserved_characters(self, _):
+        response = self.client.get(
+            "/",
+            {"q": "Roma & Tib", "station": "2385"},
+            headers={"HX-Request": "true"},
+        )
+        page = BeautifulSoup(response.content, "html.parser")
+        links = page.select(".stations a, .panel nav a, .board-trains a")
+        self.assertTrue(links)
+        for link in links:
+            self.assertEqual(
+                parse_qs(urlsplit(link["href"]).query)["q"], ["Roma & Tib"]
+            )
 
     @patch("ferroviere.providers.rfi.fetch_html", side_effect=rfi_document)
     def test_shareable_train_selection(self, _):

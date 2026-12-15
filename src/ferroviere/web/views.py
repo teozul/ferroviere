@@ -1,7 +1,6 @@
 import re
-from urllib.parse import urlencode
 
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -40,6 +39,10 @@ def home(request):
         return HttpResponseBadRequest("Selezione del treno non valida.")
 
     context = {"query": query, "station_id": station_id, "mode": mode}
+    board_params = QueryDict(mutable=True)
+    board_params.update(q=query, station=station_id, mode=mode)
+    context["board_params"] = board_params
+    context["trip_params"] = board_params
     if query:
         try:
             context["stations"] = station_boards.search_stations(query)
@@ -65,10 +68,6 @@ def home(request):
                 context["selected_train_position"] = position
                 if trips.supports_board_train(row):
                     context["trip"] = _trip_context(request, train_number)
-                    board_query = urlencode(
-                        {"q": query, "station": station_id, "mode": mode}
-                    )
-                    context["trip_url"] = f"?{board_query}&"
             elif train_number:
                 context["missing_train"] = train_number
 
@@ -98,7 +97,7 @@ def _trip_context(request, train_number):
 @never_cache
 def passenger(request):
     train_number = request.GET.get("train", "").strip()
-    context = {"train_number": train_number, "trip_url": "?"}
+    context = {"train_number": train_number, "trip_params": QueryDict()}
     if trips.valid_train_number(train_number):
         context["trip"] = _trip_context(request, train_number)
     elif train_number:

@@ -27,7 +27,7 @@ Live arrivals, departures, and train stops for Italian railway stations.
 </table>
 
 - **Tabellone** searches by station name and shows live arrivals, departures, platforms, and delays.
-- **Cerca treno** finds a train by number and shows its stops with scheduled and actual times when available.
+- **Ricerca treno** finds a train by number and shows its stops with scheduled and actual times when available.
 - **Day and night themes** work across both views. On iPhone, you can add Ferroviere to the Home Screen from Safari.
 
 ## How it works

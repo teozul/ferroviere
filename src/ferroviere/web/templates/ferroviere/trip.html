@@ -13,7 +13,7 @@
   <p>Ci sono più corse per il treno {{ trip.number }}. Scegli la stazione di origine e la data riportate sul biglietto.</p>
   <ul class="stations">
     {% for departure in trip.departures %}
-      <li><a href="{{ trip_url }}train={{ departure.number }}&amp;origin={{ departure.origin }}&amp;departure={{ departure.timestamp }}{{ trip_fragment }}">{{ departure.label }}</a></li>
+      <li><a href="{% querystring trip_params train=departure.number origin=departure.origin departure=departure.timestamp %}{{ trip_fragment }}">{{ departure.label }}</a></li>
     {% endfor %}
   </ul>
 {% elif trip.number %}
