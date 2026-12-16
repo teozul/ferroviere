@@ -1,6 +1,6 @@
 <ol class="trains trip-stops">
   {% for stop in stops %}
-    <li class="trip-stop">
+    <li class="trip-stop{% if stop.last_observed_at %} trip-stop-observed{% endif %}">
       <strong>
         {{ stop.name }}
         {% if stop.last_observed_at %}

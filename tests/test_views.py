@@ -26,6 +26,25 @@ def rfi_document(url):
 
 
 class FerroviereViewTests(SimpleTestCase):
+    def test_stop_checkpoints_highlight_only_confirmed_observation(self):
+        html = render_to_string(
+            "ferroviere/stops.html",
+            {
+                "stops": [
+                    {"name": "PIACENZA"},
+                    {"name": "PONTENURE", "last_observed_at": "22:18"},
+                    {"name": "CADEO"},
+                ]
+            },
+        )
+        page = BeautifulSoup(html, "html.parser")
+        stops = page.select(".trip-stop")
+        self.assertEqual(len(stops), 3)
+        self.assertEqual(page.select(".trip-stop-observed"), [stops[1]])
+        self.assertIn(
+            "Ultimo rilevamento 22:18", stops[1].get_text(" ", strip=True)
+        )
+
     def test_stop_list_marks_only_the_last_observed_stop(self):
         html = render_to_string(
             "ferroviere/stops.html",
