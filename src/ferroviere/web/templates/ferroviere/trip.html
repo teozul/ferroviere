@@ -1,41 +1,42 @@
 {% if trip.error %}
   <p class="error">{{ trip.error }}</p>
-{% elif trip.scheduled %}
-  {% if trip.scheduled_routes %}
-    <h2>Fermate del treno {{ trip.number }}</h2>
-    <p class="muted">Orari programmati · <a href="https://proxy.busone.app/italo/?lang=it">BusOne / Italo</a></p>
-    {% if trip.scheduled_routes|length == 1 %}
-      {% include "ferroviere/stops.html" with stops=trip.scheduled_routes.0.stops only %}
-    {% else %}
-      <p>Ci sono più corse con questo numero.</p>
-      {% for route in trip.scheduled_routes %}
-        {% with last_stop=route.stops|last %}
-          <details>
-            <summary>{{ route.stops.0.name }} → {{ last_stop.name }} · {{ route.stops.0.departure }}</summary>
-            {% include "ferroviere/stops.html" with stops=route.stops only %}
-          </details>
-        {% endwith %}
-      {% endfor %}
-    {% endif %}
-  {% else %}
-    <p>Nessun orario programmato trovato per il treno {{ trip.number }}.</p>
-  {% endif %}
-{% elif trip.details %}
+{% elif trip.routes %}
   <h2>Fermate del treno {{ trip.number }}</h2>
-  {% if trip.details.cancelled %}
-    <p>Soppresso</p>
-  {% elif trip.details.delay > 0 %}
-    <p>{{ trip.details.delay }} min di ritardo</p>
+  {% if trip.attribution %}
+    <p class="muted">Orari programmati · <a href="{{ trip.attribution_url }}">{{ trip.attribution }}</a></p>
   {% endif %}
-  {% include "ferroviere/stops.html" with stops=trip.details.stops only %}
+  {% if trip.routes|length == 1 %}
+    {% with route=trip.routes.0 %}
+      {% if route.cancelled %}
+        <p>Soppresso</p>
+      {% elif route.delay > 0 %}
+        <p>{{ route.delay }} min di ritardo</p>
+      {% endif %}
+      {% include "ferroviere/stops.html" with stops=route.stops only %}
+    {% endwith %}
+  {% else %}
+    <p>Ci sono più corse con questo numero.</p>
+    {% for route in trip.routes %}
+      {% with last_stop=route.stops|last %}
+        <details>
+          <summary>{{ route.stops.0.name }} → {{ last_stop.name }} · {{ route.stops.0.departure }}</summary>
+          {% include "ferroviere/stops.html" with stops=route.stops only %}
+        </details>
+      {% endwith %}
+    {% endfor %}
+  {% endif %}
 {% elif trip.departures %}
   <h2>Scegli una partenza</h2>
   <p>Ci sono più corse per il treno {{ trip.number }}. Scegli la stazione di origine e la data riportate sul biglietto.</p>
   <ul class="stations">
     {% for departure in trip.departures %}
-      <li><a href="{% querystring trip_params train=departure.number origin=departure.origin departure=departure.timestamp %}{{ trip_fragment }}">{{ departure.label }}</a></li>
+      <li><a href="{% querystring trip_params train=departure.number operator=trip.operator origin=departure.origin departure=departure.timestamp %}{{ trip_fragment }}">{{ departure.label }}</a></li>
     {% endfor %}
   </ul>
 {% elif trip.number %}
-  <p>Nessuna partenza trovata per il treno {{ trip.number }}.</p>
+  {% if trip.schedule_only %}
+    <p>Nessun orario programmato trovato per il treno {{ trip.number }}.</p>
+  {% else %}
+    <p>Nessuna partenza trovata per il treno {{ trip.number }}.</p>
+  {% endif %}
 {% endif %}

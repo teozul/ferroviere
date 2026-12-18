@@ -18,10 +18,6 @@ _SUPPRESSED_TRAIN_TYPE = "ST"
 _SUPPRESSED_STOP_TYPE = 3
 
 
-def valid_train_number(number):
-    return bool(_TRAIN_NUMBER_PATTERN.fullmatch(number))
-
-
 def valid_departure(origin, timestamp):
     return bool(
         _ORIGIN_ID_PATTERN.fullmatch(origin)

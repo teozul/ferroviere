@@ -1,80 +1,155 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum, auto
 
-from ..providers import busone, viaggiatreno
+from django.conf import settings
 
-TRENITALIA_BRANDS = {
-    "TRENITALIA",
-    "FRECCIAROSSA",
-    "FRECCIARGENTO",
-    "FRECCIABIANCA",
-    "INTERCITY",
-    "INTERCITY NOTTE",
-}
+from ..providers import busone, viaggiatreno
 
 
 class TripError(Enum):
     INVALID_DEPARTURE = auto()
     DETAILS_UNAVAILABLE = auto()
     PROVIDER_UNAVAILABLE = auto()
-    BUSONE_UNAVAILABLE = auto()
+
+
+@dataclass(frozen=True)
+class Route:
+    stops: tuple
+    delay: int | None = None
+    cancelled: bool = False
 
 
 @dataclass(frozen=True)
 class TripLookup:
-    departures: tuple[viaggiatreno.Departure, ...] = ()
-    details: dict | None = None
+    departures: tuple = ()
+    routes: tuple[Route, ...] = ()
     error: TripError | None = None
-    scheduled_routes: tuple = ()
 
 
-def valid_train_number(number: str) -> bool:
-    return viaggiatreno.valid_train_number(number)
+@dataclass(frozen=True)
+class LookupRequest:
+    number: str
+    service_date: date
+    origin: str = ""
+    departure: str = ""
+    board_delay: int | None = None
 
 
-def supports_board_train(train):
-    return (
-        train["operator"].upper() in TRENITALIA_BRANDS
-        and train["category"].upper() != "BUS"
-        and valid_train_number(train["number"])
-    )
-
-
-def is_italo_train(train):
-    return (
-        train["operator"].upper()
-        in {"ITALO", "NTV", "ITALO ALTA VELOCITÀ", "ITALO ALTA VELOCITA'"}
-        and train["category"].upper() != "BUS"
-        and valid_train_number(train["number"])
-    )
-
-
-def lookup_italo(number: str, service_date: date) -> TripLookup:
+def _lookup_trenitalia(request: LookupRequest) -> TripLookup:
     try:
-        return TripLookup(
-            scheduled_routes=busone.lookup_routes(number, service_date)
-        )
-    except busone.BusOneUnavailable:
-        return TripLookup(error=TripError.BUSONE_UNAVAILABLE)
-
-
-def lookup_trip(
-    number: str, origin: str = "", departure: str = ""
-) -> TripLookup:
-    try:
+        origin, departure = request.origin, request.departure
         if not origin and not departure:
-            departures = viaggiatreno.find_departures(number)
+            departures = viaggiatreno.find_departures(request.number)
             if len(departures) != 1:
                 return TripLookup(departures=departures)
-            selected = departures[0]
-            origin, departure = selected.origin, selected.timestamp
+            origin, departure = departures[0].origin, departures[0].timestamp
         elif not viaggiatreno.valid_departure(origin, departure):
             return TripLookup(error=TripError.INVALID_DEPARTURE)
-
-        details = viaggiatreno.train_details(number, origin, departure)
+        details = viaggiatreno.train_details(request.number, origin, departure)
     except viaggiatreno.ViaggiaTrenoUnavailable:
         return TripLookup(error=TripError.PROVIDER_UNAVAILABLE)
     if details is None:
         return TripLookup(error=TripError.DETAILS_UNAVAILABLE)
-    return TripLookup(details=details)
+    return TripLookup(
+        routes=(
+            Route(
+                tuple(details["stops"]),
+                details.get("delay"),
+                details.get("cancelled", False),
+            ),
+        )
+    )
+
+
+def _lookup_italo(request: LookupRequest) -> TripLookup:
+    try:
+        routes = busone.lookup_routes(request.number, request.service_date)
+        return TripLookup(
+            routes=tuple(Route(tuple(route.stops)) for route in routes)
+        )
+    except busone.BusOneUnavailable:
+        return TripLookup(error=TripError.PROVIDER_UNAVAILABLE)
+
+
+@dataclass(frozen=True)
+class TripProvider:
+    slug: str
+    label: str
+    board_aliases: frozenset[str]
+    lookup: Callable[[LookupRequest], TripLookup]
+    schedule_only: bool = False
+    attribution: str = ""
+    attribution_url: str = ""
+    unavailable_message: str = "I dati sono temporaneamente indisponibili."
+
+
+PROVIDERS = (
+    TripProvider(
+        "trenitalia",
+        "Trenitalia",
+        frozenset(
+            {
+                "TRENITALIA",
+                "FRECCIAROSSA",
+                "FRECCIARGENTO",
+                "FRECCIABIANCA",
+                "INTERCITY",
+                "INTERCITY NOTTE",
+            }
+        ),
+        _lookup_trenitalia,
+        unavailable_message=(
+            "I dati di ViaggiaTreno sono temporaneamente indisponibili."
+        ),
+    ),
+    TripProvider(
+        "italo",
+        "Italo",
+        frozenset(
+            {"ITALO", "NTV", "ITALO ALTA VELOCITÀ", "ITALO ALTA VELOCITA'"}
+        ),
+        _lookup_italo,
+        schedule_only=True,
+        attribution="BusOne / Italo",
+        attribution_url="https://proxy.busone.app/italo/?lang=it",
+        unavailable_message=(
+            "Gli orari di BusOne sono temporaneamente indisponibili."
+        ),
+    ),
+)
+
+
+def valid_train_number(number: str) -> bool:
+    return 1 <= len(number) <= 6 and number.isascii() and number.isdigit()
+
+
+def get_provider(slug):
+    return next(
+        (provider for provider in PROVIDERS if provider.slug == slug), None
+    )
+
+
+def default_provider():
+    return get_provider(settings.ROOT_ROUTE_PROVIDER) or PROVIDERS[0]
+
+
+def board_provider(train):
+    if train["category"].upper() == "BUS" or not valid_train_number(
+        train["number"]
+    ):
+        return None
+    operator = train["operator"].upper()
+    return next(
+        (
+            provider
+            for provider in PROVIDERS
+            if operator in provider.board_aliases
+        ),
+        None,
+    )
+
+
+def lookup_trip(provider: TripProvider, request: LookupRequest) -> TripLookup:
+    return provider.lookup(request)

@@ -18,12 +18,6 @@ TRIP_ERROR_MESSAGES = {
     trips.TripError.DETAILS_UNAVAILABLE: (
         "I dettagli in tempo reale di questa partenza non sono disponibili."
     ),
-    trips.TripError.PROVIDER_UNAVAILABLE: (
-        "I dati di ViaggiaTreno sono temporaneamente indisponibili."
-    ),
-    trips.TripError.BUSONE_UNAVAILABLE: (
-        "Gli orari di BusOne sono temporaneamente indisponibili."
-    ),
 }
 ROME = ZoneInfo("Europe/Rome")
 
@@ -80,12 +74,15 @@ def home(request):
             context["board"] = board
             if row is not None:
                 context["selected_train_position"] = position
-                if trips.is_italo_train(row):
-                    context["trip"] = _italo_context(
-                        train_number, _board_date(board["updated"])
+                provider = trips.board_provider(row)
+                if provider:
+                    context["trip"] = _trip_context(
+                        request,
+                        train_number,
+                        provider,
+                        _board_date(board["updated"]),
+                        _board_delay(row),
                     )
-                elif trips.supports_board_train(row):
-                    context["trip"] = _trip_context(request, train_number)
             elif train_number:
                 context["missing_train"] = train_number
 
@@ -97,27 +94,39 @@ def home(request):
     return render(request, template, context)
 
 
-def _trip_context(request, train_number):
+def _board_delay(row):
+    if row.get("on_time"):
+        return 0
+    delay = str(row.get("delay_minutes") or "")
+    return int(delay) if delay.isdecimal() else None
+
+
+def _trip_context(
+    request, train_number, provider, service_date, board_delay=None
+):
     trip = trips.lookup_trip(
-        train_number,
-        request.GET.get("origin", ""),
-        request.GET.get("departure", ""),
+        provider,
+        trips.LookupRequest(
+            train_number,
+            service_date,
+            request.GET.get("origin", ""),
+            request.GET.get("departure", ""),
+            board_delay,
+        ),
     )
     return {
         "number": train_number,
-        "details": trip.details,
+        "routes": trip.routes,
         "departures": trip.departures,
-        "error": TRIP_ERROR_MESSAGES.get(trip.error),
-    }
-
-
-def _italo_context(train_number, service_date):
-    trip = trips.lookup_italo(train_number, service_date)
-    return {
-        "number": train_number,
-        "scheduled_routes": trip.scheduled_routes,
-        "scheduled": True,
-        "error": TRIP_ERROR_MESSAGES.get(trip.error),
+        "operator": provider.slug,
+        "schedule_only": provider.schedule_only,
+        "attribution": provider.attribution,
+        "attribution_url": provider.attribution_url,
+        "error": (
+            provider.unavailable_message
+            if trip.error == trips.TripError.PROVIDER_UNAVAILABLE
+            else TRIP_ERROR_MESSAGES.get(trip.error)
+        ),
     }
 
 
@@ -125,21 +134,20 @@ def _italo_context(train_number, service_date):
 @never_cache
 def passenger(request):
     train_number = request.GET.get("train", "").strip()
-    operator = request.GET.get("operator", "trenitalia")
+    operator = request.GET.get("operator", trips.default_provider().slug)
+    provider = trips.get_provider(operator)
     context = {
         "train_number": train_number,
-        "operator": operator,
+        "operator": operator if provider else trips.default_provider().slug,
+        "providers": trips.PROVIDERS,
         "trip_params": QueryDict(),
     }
-    if operator not in ("trenitalia", "italo"):
+    if not provider:
         context["trip"] = {"error": "Scegli un operatore valido."}
     elif trips.valid_train_number(train_number):
-        if operator == "italo":
-            context["trip"] = _italo_context(
-                train_number, timezone.localdate(timezone=ROME)
-            )
-        else:
-            context["trip"] = _trip_context(request, train_number)
+        context["trip"] = _trip_context(
+            request, train_number, provider, timezone.localdate(timezone=ROME)
+        )
     elif train_number:
         context["trip"] = {
             "error": (

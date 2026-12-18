@@ -8,10 +8,10 @@
     <fieldset class="operator-switch">
       <legend>Operatore</legend>
       <div class="operator-options">
-        <input id="operator-trenitalia" type="radio" name="operator" value="trenitalia"{% if operator != "italo" %} checked{% endif %}>
-        <label for="operator-trenitalia">Trenitalia</label>
-        <input id="operator-italo" type="radio" name="operator" value="italo"{% if operator == "italo" %} checked{% endif %}>
-        <label for="operator-italo">Italo</label>
+        {% for provider in providers %}
+          <input id="operator-{{ provider.slug }}" type="radio" name="operator" value="{{ provider.slug }}"{% if operator == provider.slug %} checked{% endif %}>
+          <label for="operator-{{ provider.slug }}">{{ provider.label }}</label>
+        {% endfor %}
       </div>
     </fieldset>
     <label for="train-number">Numero del treno</label>

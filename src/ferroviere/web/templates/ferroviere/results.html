@@ -56,7 +56,7 @@
               {% if forloop.counter == selected_train_position %}
                 <div class="train-details">
                   {% include "ferroviere/trip.html" with trip_fragment="#selected-train" %}
-                  {% if not trip.details and not trip.scheduled_routes and row.stops %}
+                  {% if not trip.routes and row.stops %}
                     <h2>Prossime fermate</h2>
                     <p class="muted">Dal tabellone RFI</p>
                     {% include "ferroviere/stops.html" with stops=row.stops only %}

@@ -40,6 +40,7 @@ STATIC_ROOT = Path.cwd() / "staticfiles"
 WHITENOISE_MIMETYPES = {".webmanifest": "application/manifest+json"}
 LANGUAGE_CODE = "it"
 TIME_ZONE = "Europe/Rome"
+ROOT_ROUTE_PROVIDER = os.environ.get("ROOT_ROUTE_PROVIDER", "trenitalia")
 BUSONE_CLIENT = os.environ.get("BUSONE_CLIENT", "")
 BUSONE_USE = os.environ.get("BUSONE_USE", "personal")
 SECURE_SSL_REDIRECT = bool(RENDER_HOST)
