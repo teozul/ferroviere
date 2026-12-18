@@ -1,11 +1,12 @@
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import Enum, auto
 
 from django.conf import settings
 
 from ..providers import busone, viaggiatreno
+from .position import estimate_position
 
 
 class TripError(Enum):
@@ -152,4 +153,33 @@ def board_provider(train):
 
 
 def lookup_trip(provider: TripProvider, request: LookupRequest) -> TripLookup:
-    return provider.lookup(request)
+    trip = provider.lookup(request)
+    if any(
+        stop.get("last_observed_at")
+        for route in trip.routes
+        for stop in route.stops
+    ):
+        return trip
+    routes = tuple(
+        replace(
+            route,
+            stops=estimate_position(
+                route.stops,
+                request.service_date,
+                route.delay
+                if route.delay is not None
+                else request.board_delay,
+                cancelled=route.cancelled,
+            ),
+        )
+        for route in trip.routes
+    )
+    if (
+        sum(
+            any(stop.get("estimated_at") for stop in route.stops)
+            for route in routes
+        )
+        > 1
+    ):
+        return trip
+    return replace(trip, routes=routes)

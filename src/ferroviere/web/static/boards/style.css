@@ -219,7 +219,8 @@ a:hover, a[aria-current] { border-color: var(--accent); background: var(--select
   background: var(--surface);
   transform: translateY(-50%);
 }
-.trip-stop-observed::after {
+.trip-stop-observed::after,
+.trip-stop-estimated::after {
   border-color: #8a5700;
   background: #facc15;
   box-shadow: 0 0 0 3px var(--surface);

@@ -11,7 +11,7 @@ from django.core.cache import cache
 TIMETABLE_URL = "https://proxy.busone.app/italo/gtfs.zip"
 MAX_DOWNLOAD_BYTES = 64 * 1024 * 1024
 MAX_MEMBER_BYTES = 64 * 1024 * 1024
-TIMETABLE_CACHE_KEY = "busone-italo-timetable"
+TIMETABLE_CACHE_KEY = "busone-italo-timetable-v2"
 
 
 class BusOneUnavailable(Exception):
@@ -20,7 +20,7 @@ class BusOneUnavailable(Exception):
 
 @dataclass(frozen=True)
 class ScheduledRoute:
-    stops: tuple[dict[str, str], ...]
+    stops: tuple[dict[str, str | int], ...]
 
 
 def _download():
@@ -69,6 +69,18 @@ def _clock_time(value):
     return f"{hours % 24:02d}:{minutes:02d}"
 
 
+def _stop_times(row, name):
+    stop = {"name": name}
+    for field in ("arrival", "departure"):
+        value = row[f"{field}_time"]
+        stop[field] = _clock_time(value)
+        if value:
+            day_offset = int(value.split(":", 1)[0]) // 24
+            if day_offset:
+                stop[f"{field}_day_offset"] = day_offset
+    return stop
+
+
 def _parse_timetable(data):
     try:
         with ZipFile(BytesIO(data)) as archive:
@@ -112,11 +124,7 @@ def _parse_timetable(data):
                 calls.setdefault(trip_id, []).append(
                     (
                         int(row["stop_sequence"]),
-                        {
-                            "name": stops[row["stop_id"]],
-                            "arrival": _clock_time(row["arrival_time"]),
-                            "departure": _clock_time(row["departure_time"]),
-                        },
+                        _stop_times(row, stops[row["stop_id"]]),
                     )
                 )
             routes = {}

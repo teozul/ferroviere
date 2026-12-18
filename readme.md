@@ -34,6 +34,8 @@ Live arrivals, departures, and train stops for Italian railway stations.
 
 Django reads station boards, delays, and platforms from RFI. ViaggiaTreno supplies Trenitalia train details. BusOne supplies scheduled Italo routes in the station board and Ricerca treno. The timetable originates from Italo via Italy's National Access Point (NAP). Data attribution is to [BusOne](https://busone.app) and the [Italo timetable at NAP](https://www.cciss.it/nap/mmtis/public/en/catalog/Dataset/1813935). HTMX updates the search results and opens train stops inline. The RFI station directory is cached in memory for an hour. Live data is fetched on demand.
 
+The yellow marker identifies the latest confirmed observation when available. Otherwise, it marks the last elapsed scheduled checkpoint, adjusted for a known delay. The estimate does not give a GPS location or confirm that the train reached the station. No estimate appears outside the route's time range or when the route has too few timed stops.
+
 Train providers are registered once in `services/trips.py` in `PROVIDERS`. Each `TripProvider` defines a URL slug, display label, uppercase RFI operator aliases, and a lookup function. The lookup takes a `LookupRequest` and returns a `TripLookup` with common `Route` objects. Each route contains ordered stop dictionaries with a name and optional arrival and departure times. The registration also supports schedule-only labels, attribution, and an unavailable message. The same registration drives the operator selector and board links.
 
 Set `ROOT_ROUTE_PROVIDER` to a registered slug to select the initial operator in Ricerca treno. The default is `trenitalia`. Set it to `italo` to select Italo. Station boards still use RFI and choose the provider from each row's operator.

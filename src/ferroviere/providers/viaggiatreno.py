@@ -109,6 +109,12 @@ def train_details(number, origin, departure):
                 "cancelled": cancelled,
             }
         )
+        for field, timestamp in (
+            ("arrival", stop.get("arrivo_teorico")),
+            ("departure", stop.get("partenza_teorica")),
+        ):
+            if stops[-1][field]:
+                stops[-1][f"{field}_timestamp"] = timestamp
         if not train_cancelled and not cancelled:
             for timestamp in (
                 stop.get("arrivoReale"),

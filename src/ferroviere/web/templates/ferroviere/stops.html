@@ -1,10 +1,12 @@
 <ol class="trains trip-stops">
   {% for stop in stops %}
-    <li class="trip-stop{% if stop.last_observed_at %} trip-stop-observed{% endif %}">
+    <li class="trip-stop{% if stop.last_observed_at %} trip-stop-observed{% elif stop.estimated_at %} trip-stop-estimated{% endif %}">
       <strong>
         {{ stop.name }}
         {% if stop.last_observed_at %}
           <span class="stop-observation">Ultimo rilevamento {{ stop.last_observed_at }}</span>
+        {% elif stop.estimated_at %}
+          <span class="stop-observation">Posizione stimata {{ stop.estimated_at }}</span>
         {% endif %}
       </strong>
       {% if stop.cancelled %}
